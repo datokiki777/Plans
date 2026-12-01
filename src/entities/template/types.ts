@@ -10,7 +10,9 @@ export type TemplateFieldKey =
   | "floorPanelColor"
   | "panelHeight"
   | "installables"
-  | "loadingSpecialNote";
+  | "loadingSpecialNote"
+  | "loadingPanelName"
+  | "loadingFloorPanelName";
 
 export const TEMPLATE_FIELD_KEYS: readonly TemplateFieldKey[] = [
   "packageType",
@@ -22,7 +24,9 @@ export const TEMPLATE_FIELD_KEYS: readonly TemplateFieldKey[] = [
   "floorPanelColor",
   "panelHeight",
   "installables",
-  "loadingSpecialNote"
+  "loadingSpecialNote",
+  "loadingPanelName",
+  "loadingFloorPanelName"
 ];
 
 /** Fields where picking a template appends a new value instead of replacing
@@ -43,7 +47,9 @@ export const TEMPLATE_FIELD_LABELS: Record<TemplateFieldKey, string> = {
   floorPanelColor: "იატაკის პანელის ფერი",
   panelHeight: "პანელი სადამდე კეთდება",
   installables: "დასაყენებლების სია",
-  loadingSpecialNote: "მნიშვნელოვანი შენიშვნა (დატვირთვა)"
+  loadingSpecialNote: "მნიშვნელოვანი შენიშვნა (დატვირთვა)",
+  loadingPanelName: "პანელის დასახელება (ჩვეულებრივი)",
+  loadingFloorPanelName: "პანელის დასახელება (იატაკის)"
 };
 
 export interface FieldTemplate {

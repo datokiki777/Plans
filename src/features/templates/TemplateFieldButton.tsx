@@ -9,16 +9,20 @@ export interface TemplateFieldButtonProps {
   templates: FieldTemplate[];
   value: string;
   onChange: (next: string) => void;
+  /** Overrides the button's own text (default "შაბლონები") - used where
+   * more than one template button sits on the same field and each needs
+   * its own short label (e.g. "ჩვეულებრივი" / "იატაკის"). */
+  label?: string;
 }
 
-export function TemplateFieldButton({ fieldKey, templates, value, onChange }: TemplateFieldButtonProps) {
+export function TemplateFieldButton({ fieldKey, templates, value, onChange, label }: TemplateFieldButtonProps) {
   const [open, setOpen] = useState(false);
   const mode = TEMPLATE_APPEND_FIELDS.has(fieldKey) ? "append" : "single";
 
   return (
     <>
       <button type="button" className="template-field-button" onClick={() => setOpen(true)}>
-        შაბლონები
+        {label ?? "შაბლონები"}
       </button>
       <TemplatePickerDialog
         open={open}

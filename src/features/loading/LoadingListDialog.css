@@ -45,6 +45,22 @@
   color: var(--color-muted);
 }
 
+.loading-dialog__field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.loading-dialog__field-templates {
+  display: flex;
+  gap: 4px;
+}
+
+.loading-dialog__field-templates .template-field-button {
+  padding: 0 6px;
+}
+
 .loading-dialog__row .ui-icon-button {
   flex: 0 0 auto;
 }

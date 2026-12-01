@@ -107,15 +107,25 @@ export default function WorkersPage() {
       {workers.length === 0 && <EmptyState title="პიროვნება ჯერ არ არის" description="დაამატე პირველი პიროვნება ზემოთა ღილაკით." />}
 
       <div className="workers-page__list">
-        {workers.map((w) => (
-          <Card key={w.id} className={`workers-page__row${w.info.inside ? " workers-page__row--inside" : " workers-page__row--outside"}`}>
+        {workers.map((w) => {
+          const daysUntilBack = !w.info.inside && w.info.backDate ? diffDays(todayDateOnly(), w.info.backDate) : null;
+          const readyToReturn = daysUntilBack !== null && daysUntilBack <= 0;
+          const rowClass = w.info.inside
+            ? " workers-page__row--inside"
+            : readyToReturn
+              ? " workers-page__row--ready"
+              : " workers-page__row--outside";
+          return (
+          <Card key={w.id} className={`workers-page__row${rowClass}`}>
             <div className="workers-page__row-head">
               <strong>{w.name}</strong>
               {w.info.inside && w.info.remainingDays !== null && (
                 <span className="workers-page__days-pill">{w.info.remainingDays} დღე დარჩა</span>
               )}
               {!w.info.inside && w.info.backDate && (
-                <span className="workers-page__days-pill workers-page__days-pill--outside">
+                <span
+                  className={`workers-page__days-pill${readyToReturn ? " workers-page__days-pill--ready" : " workers-page__days-pill--outside"}`}
+                >
                   {Math.max(0, diffDays(todayDateOnly(), w.info.backDate))} დღე დაბრუნებამდე
                 </span>
               )}
@@ -183,7 +193,8 @@ export default function WorkersPage() {
               </Button>
             </div>
           </Card>
-        ))}
+          );
+        })}
       </div>
 
       <Dialog

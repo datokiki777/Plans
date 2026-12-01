@@ -88,6 +88,8 @@ export function LoadingListDialog({ open, onClose, list, onSaved }: LoadingListD
   const [drafts, setDrafts] = useState<Record<LoadingCategory, Draft[]>>({ trays: [], glass: [], panels: [], extras: [] });
   const [saving, setSaving] = useState(false);
   const { templates: specialNoteTemplates } = useFieldTemplates("loadingSpecialNote");
+  const { templates: panelNameTemplates } = useFieldTemplates("loadingPanelName");
+  const { templates: floorPanelNameTemplates } = useFieldTemplates("loadingFloorPanelName");
 
   useEffect(() => {
     if (!open) return;
@@ -229,13 +231,42 @@ export function LoadingListDialog({ open, onClose, list, onSaved }: LoadingListD
           {drafts[cat.key as "trays"].map((draft, index) => (
             <div key={draft.key} className="loading-dialog__row">
               <div className="loading-dialog__fields">
-                {cat.hasName && (
-                  <LabeledField
-                    label="დასახელება"
-                    className="loading-dialog__name"
-                    value={draft.name}
-                    onChange={(v) => patchRow(cat.key, draft.key, { name: v })}
-                  />
+                {cat.hasName && cat.key === "panels" ? (
+                  <div className="loading-dialog__field">
+                    <div className="loading-dialog__field-head">
+                      <span className="loading-dialog__field-label">დასახელება</span>
+                      <div className="loading-dialog__field-templates">
+                        <TemplateFieldButton
+                          fieldKey="loadingPanelName"
+                          label="ჩვეულებრივი"
+                          templates={panelNameTemplates}
+                          value={draft.name}
+                          onChange={(v) => patchRow(cat.key, draft.key, { name: v })}
+                        />
+                        <TemplateFieldButton
+                          fieldKey="loadingFloorPanelName"
+                          label="იატაკის"
+                          templates={floorPanelNameTemplates}
+                          value={draft.name}
+                          onChange={(v) => patchRow(cat.key, draft.key, { name: v })}
+                        />
+                      </div>
+                    </div>
+                    <Input
+                      className="loading-dialog__name"
+                      value={draft.name}
+                      onChange={(e) => patchRow(cat.key, draft.key, { name: e.target.value })}
+                    />
+                  </div>
+                ) : (
+                  cat.hasName && (
+                    <LabeledField
+                      label="დასახელება"
+                      className="loading-dialog__name"
+                      value={draft.name}
+                      onChange={(v) => patchRow(cat.key, draft.key, { name: v })}
+                    />
+                  )
                 )}
                 {cat.hasNote && (
                   <LabeledField

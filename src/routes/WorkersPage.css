@@ -54,6 +54,14 @@
   border-color: var(--color-danger);
 }
 
+/* Departed worker who can already come back (0 days left to wait) - a
+ * distinct teal-green, different from both the normal "inside" green and
+ * the red "still waiting outside" styling, so it stands out at a glance. */
+.workers-page__days-pill--ready {
+  color: #0f7a66;
+  border-color: #0f7a66;
+}
+
 .workers-page__row--inside {
   background: var(--color-ok-soft);
   border-color: var(--color-ok);
@@ -62,6 +70,11 @@
 .workers-page__row--outside {
   background: var(--color-danger-soft);
   border-color: var(--color-danger);
+}
+
+.workers-page__row--ready {
+  background: #e3f7f1;
+  border-color: #0f7a66;
 }
 
 .workers-page__status {
