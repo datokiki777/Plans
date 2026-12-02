@@ -19,9 +19,17 @@ import type { AuftragMeta, AuftragRow, ParsedAuftrag } from "./types";
  * whose value is greater than the previous row's number; anything else
  * encountered while a row is already open is a wrapped continuation of
  * that same row (see joinContinuation below for the id/name-vs-unit
- * spacing rule). The table ends the moment a "Notizen" or "Badelix" (the
- * footer) marker is seen, so the Notizen section's own "#"-numbered rows
- * (which restart at 1) are never mistaken for more material rows.
+ * spacing rule). The table ends the moment a "Notizen" marker is seen, so
+ * the Notizen section's own "#"-numbered rows (which restart at 1) are
+ * never mistaken for more material rows.
+ *
+ * Multi-page tables: some templates (seen on a real 3-page order) print
+ * their own "Badelix GmbH..." footer block at the bottom of EVERY page,
+ * not just once at the true end of the document - so that text can never
+ * be used as an end-of-table signal (it used to be, and that made the
+ * parser stop after page 1). Instead every page's own footer is skipped
+ * by its vertical position alone (it always sits in the bottom margin,
+ * well below the last real row), on every page including the first.
  */
 
 const HEADER_TEXT_TO_KEY: Record<string, ColumnKey> = {
@@ -42,6 +50,7 @@ interface RawItem {
 
 interface PageLine {
   pageIndex: number;
+  pageHeight: number;
   top: number;
   items: RawItem[];
 }
@@ -56,6 +65,7 @@ interface DraftRow {
 
 const LINE_TOLERANCE = 2; // pt - items within this of each other share a visual line (a bold label and its value can sit ~1.5pt apart on the same visual row)
 const BANNER_TOP_LIMIT = 60; // pt - the repeated page title/order-number banner on every page
+const FOOTER_MARGIN_PT = 70; // pt from the bottom edge - the repeated per-page "Badelix GmbH..." footer block. Seen starting ~62pt from the bottom on an 841.89pt page, with the last real row always well clear of it (~80pt+ from the bottom), so 70 catches the footer without ever touching real content.
 
 function joinWithSpace(a: string, b: string): string {
   const left = a.trim();
@@ -87,7 +97,7 @@ async function extractPageLines(page: PDFPageProxy, pageIndex: number): Promise<
     if (last && Math.abs(last.top - item.top) <= LINE_TOLERANCE) {
       last.items.push(item);
     } else {
-      lines.push({ pageIndex, top: item.top, items: [item] });
+      lines.push({ pageIndex, pageHeight: viewport.height, top: item.top, items: [item] });
     }
   }
   return lines;
@@ -190,7 +200,10 @@ export async function parseAuftragBuffer(data: Uint8Array, fileName: string): Pr
     if (line.pageIndex !== materialPageIndex && line.top < BANNER_TOP_LIMIT) {
       continue; // the repeated top banner on a continuation page
     }
-    if (line.items.some((it) => it.text === "Notizen" || it.text.startsWith("Badelix"))) {
+    if (line.pageHeight - line.top < FOOTER_MARGIN_PT) {
+      continue; // the repeated per-page footer ("Badelix GmbH...") - boilerplate, not an end-of-table marker
+    }
+    if (line.items.some((it) => it.text === "Notizen")) {
       break outer; // end of the Material table, for good
     }
 

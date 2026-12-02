@@ -67,4 +67,32 @@ describe("parseAuftragBuffer", () => {
     // Never leaks the Notizen section's own "#"-numbered rows (which restart at 1) as material rows.
     expect(result.rows.every((r) => r.name !== "" || r.id !== "")).toBe(true);
   });
+
+  it("extracts all 49 positions from a real 3-page order, where each page repeats its own footer", async () => {
+    // Regression test: this template prints its own "Badelix GmbH..." footer
+    // at the bottom of EVERY page (not just once at the true end), which
+    // used to make the parser stop right after page 1 (20 of 49 rows).
+    const data = loadFixture("sample-49-rows-multipage.pdf");
+    const result = await parseAuftragBuffer(data, "sample-49-rows-multipage.pdf");
+
+    expect(result.rows).toHaveLength(49);
+    expect(result.rows.map((r) => r.nr)).toEqual(Array.from({ length: 49 }, (_, i) => i + 1));
+
+    // Row 20 sits right before the page 1/2 boundary; its ID wraps onto page 2
+    // ("Ablaufgarnitur POP" + "UP") immediately after that page's own footer -
+    // confirms the footer is skipped rather than swallowed as a continuation.
+    expect(result.rows[19]).toMatchObject({ id: "Ablaufgarnitur POP UP", name: "Ablaufgarnitur für Waschbecken mit Überlauf", unit: "Stück", qty: 1 });
+    // First row of page 2.
+    expect(result.rows[20]).toMatchObject({ id: "", name: "Eckventil", unit: "Stück", qty: 2 });
+    // Last row, on page 3, correctly reached past page 3's own footer too.
+    expect(result.rows[48]).toMatchObject({ id: "Duschtassensiphon", name: "Duschtassensiphon", qty: 1 });
+
+    expect(result.meta).toEqual({
+      fileName: "sample-49-rows-multipage.pdf",
+      adresse: "Mittelbreite 33 38446 Wolfsburg",
+      kunde: "Uwe Wichmann",
+      sachbearbeiter: "Stefanie Fritz",
+      vertriebler: "Frank Gottwald"
+    });
+  });
 });
