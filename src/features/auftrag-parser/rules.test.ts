@@ -115,6 +115,20 @@ describe("aggregateRows", () => {
     expect(result[0]?.qty).toBe(6);
   });
 
+  it("a merge rule unifies two entries with the identical name but a mismatched ID (one PDF left the ID blank)", () => {
+    // Regression: "Haltegriff 80 cm" from one PDF has id "HG80", the same
+    // position from another PDF has a blank id - same name, but the
+    // aggregation key prefers id over name, so merging (clicking
+    // "გააერთიანე…" on the HG80 row, which creates a rule patterned on
+    // its own id, "hg80") used to do nothing for that row's grouping.
+    const rows = [row({ id: "HG80", name: "Haltegriff 80 cm", unit: "Stück", qty: 2 }), row({ id: "", name: "Haltegriff 80 cm", unit: "Stück", qty: 1 })].map((r) =>
+      applyRules(r, [rule({ kind: "merge", pattern: "hg80", replacement: "Haltegriff 80 cm" })])
+    );
+    const result = aggregateRows([{ fileName: "a.pdf", rows }]);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.qty).toBe(3);
+  });
+
   it("an ignore rule hides the whole aggregated group", () => {
     const rows = [row({ id: "", name: "Rabatt", unit: "Pauschale", qty: 1 })].map((r) => applyRules(r, [rule({ kind: "ignore", pattern: "rabatt" })]));
     const group = aggregateRows([{ fileName: "a.pdf", rows }])[0];

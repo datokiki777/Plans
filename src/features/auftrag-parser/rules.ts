@@ -21,6 +21,14 @@ const findRule = findMatchingRule;
 
 export interface CleanedRow extends AuftragRow {
   hidden: boolean;
+  /** True when an explicit "merge" rule matched this row - see
+   * aggregateRows, which then groups it by name alone, ignoring its raw ID.
+   * Without this, two rows the user has explicitly declared the same
+   * position can still end up in different groups whenever one PDF left
+   * the ID column blank for it and another didn't: the aggregation key
+   * prefers ID over name, so merging only the (already-identical) name
+   * text would otherwise do nothing. */
+  merged: boolean;
 }
 
 /**
@@ -41,11 +49,12 @@ export function applyRules(row: AuftragRow, rules: ParserRule[]): CleanedRow {
   if (unitRule?.replacement) unit = unitRule.replacement;
 
   const mergeRule = findRule(rules, "merge", id, name);
+  const merged = Boolean(mergeRule?.replacement);
   if (mergeRule?.replacement) name = mergeRule.replacement;
 
   const hidden = Boolean(findRule(rules, "ignore", id, name));
 
-  return { ...row, id, name, unit, hidden };
+  return { ...row, id, name, unit, hidden, merged };
 }
 
 /** Sums floats without the usual binary-float drift (0.1 + 0.2 !== 0.3) by
@@ -67,7 +76,9 @@ export function aggregateRows(rowsByFile: Array<{ fileName: string; rows: Cleane
 
   for (const { fileName, rows } of rowsByFile) {
     for (const row of rows) {
-      const idKey = row.id.trim().toLowerCase();
+      // A merged row is keyed by name alone, never its raw ID - see the
+      // CleanedRow.merged doc comment above.
+      const idKey = row.merged ? "" : row.id.trim().toLowerCase();
       const nameKey = row.name.trim().toLowerCase();
       const unitKey = row.unit.trim().toLowerCase();
       const key = `${idKey || nameKey}::${unitKey}`;

@@ -3,26 +3,27 @@ import type { ParsedAuftrag } from "./types";
 import { categorizeRow, doorTypeLabel, extractDimension } from "./categorize";
 
 /**
- * Builds the two numbered lists for the "დატვირთვის ტექსტი" tab, one line
- * per selected file IN THE ORDER GIVEN (the user controls that order via
- * the up/down arrows on the file list) - unlike the "შედეგი" tab, this
- * never sums or merges across files: each job/PDF keeps its own line.
+ * Builds the two numbered lists for the "დატვირთვის ტექსტი" tab and the CSV
+ * export, one line per selected file IN THE ORDER GIVEN (the user controls
+ * that order via the up/down arrows on the file list) - unlike the
+ * "შედეგი" tab, this never sums or merges across files: each job/PDF keeps
+ * its own line.
  *
- * A job missing an item entirely (e.g. no door was ordered) still gets its
- * line number - it just omits the missing part, matching how დავით writes
- * these lists by hand. A job with NEITHER a glas NOR a kari item is left
- * out of the second list entirely (nothing to number there).
+ * Every job always gets a line, numbered 1..N matching the file order -
+ * never skipped, even when that job has neither item - because the numbers
+ * are read against the physical loading order (client 1's items, then
+ * client 2's, ...), so a gap in the numbering would be read as a mistake
+ * rather than "this client has nothing here". A job missing only part of
+ * the glass+door line (e.g. no door was ordered) just omits that part.
  */
-export function buildLoadingText(files: ParsedAuftrag[], rules: ParserRule[]): { duschtasse: string; glasKari: string } {
+export function buildLoadingTextLines(files: ParsedAuftrag[], rules: ParserRule[]): { duschtasseLines: string[]; glasKariLines: string[] } {
   const duschtasseLines: string[] = [];
   const glasKariLines: string[] = [];
 
   files.forEach((file, i) => {
     const n = i + 1;
     const duschtasseRow = file.rows.find((r) => categorizeRow(r, rules) === "duschtasse");
-    if (duschtasseRow) {
-      duschtasseLines.push(`${n}. ${extractDimension(duschtasseRow.name)} სმ.`);
-    }
+    duschtasseLines.push(duschtasseRow ? `${n}. ${extractDimension(duschtasseRow.name)} სმ.` : `${n}.`);
 
     const glasRows = file.rows.filter((r) => categorizeRow(r, rules) === "glas");
     const kariRows = file.rows.filter((r) => categorizeRow(r, rules) === "kari");
@@ -45,15 +46,9 @@ export function buildLoadingText(files: ParsedAuftrag[], rules: ParserRule[]): {
       kariPart = `კარი: ${label} ${dims}სმ. ${ids}`;
     }
 
-    if (glasPart && kariPart) {
-      glasKariLines.push(`${n}. ${glasPart} — ${kariPart}`);
-    } else if (glasPart || kariPart) {
-      glasKariLines.push(`${n}. ${glasPart || kariPart}`);
-    }
+    const combined = glasPart && kariPart ? `${glasPart} — ${kariPart}` : glasPart || kariPart;
+    glasKariLines.push(combined ? `${n}. ${combined}` : `${n}.`);
   });
 
-  return {
-    duschtasse: duschtasseLines.join("\n"),
-    glasKari: glasKariLines.join("\n")
-  };
+  return { duschtasseLines, glasKariLines };
 }

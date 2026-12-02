@@ -9,9 +9,9 @@ import { parserRuleRepository } from "@/db/repositories";
 import type { ParserRule } from "@/entities/parser-rule";
 import { parseAuftragPdf } from "@/features/auftrag-parser/parser";
 import { applyRules, aggregateRows, findMatchingRule } from "@/features/auftrag-parser/rules";
-import { buildCsv, downloadCsv } from "@/features/auftrag-parser/csv";
-import { categorizeRow, orderByCategory, type AuftragCategory } from "@/features/auftrag-parser/categorize";
-import { buildLoadingText } from "@/features/auftrag-parser/loadingText";
+import { buildLoadingCsv, downloadCsv } from "@/features/auftrag-parser/csv";
+import { categorizeRow, type AuftragCategory } from "@/features/auftrag-parser/categorize";
+import { buildLoadingTextLines } from "@/features/auftrag-parser/loadingText";
 import type { AggregatedRow, FileParseResult } from "@/features/auftrag-parser/types";
 import { EditNameDialog } from "@/features/auftrag-parser/EditNameDialog";
 import { MergeDialog } from "@/features/auftrag-parser/MergeDialog";
@@ -73,7 +73,7 @@ export default function AuftragParserPage() {
 
   const okFiles = useMemo(() => files.filter((f): f is Extract<FileParseResult, { status: "ok" }> => f.status === "ok").map((f) => f.parsed), [files]);
 
-  const loadingText = useMemo(() => buildLoadingText(okFiles, rules), [okFiles, rules]);
+  const loadingText = useMemo(() => buildLoadingTextLines(okFiles, rules), [okFiles, rules]);
 
   const aggregated = useMemo(() => {
     const byFile = files
@@ -151,11 +151,13 @@ export default function AuftragParserPage() {
   };
 
   const handleExport = () => {
-    // Same grouping as the "დატვირთვის ტექსტი" tab, so the CSV reads in the
-    // same order the user thinks about the job in: Duschtasse, then
-    // glass+door, then the rest of the material - instead of one flat
-    // alphabetical list where those get scattered among everything else.
-    downloadCsv(`masalebi-${new Date().toISOString().slice(0, 10)}.csv`, buildCsv(orderByCategory(visible, rules)));
+    // Same numbered Duschtasse/glass+door lines as the "დატვირთვის ტექსტი"
+    // tab, in client/job order, first - that's the order the truck is
+    // actually loaded in - then the rest of the material as a normal table.
+    // Those categorized positions are represented only as their numbered
+    // line above, not duplicated again in the table below.
+    const rest = visible.filter((r) => categorizeRow(r, rules) === null);
+    downloadCsv(`masalebi-${new Date().toISOString().slice(0, 10)}.csv`, buildLoadingCsv(loadingText.duschtasseLines, loadingText.glasKariLines, rest));
   };
 
   const okCount = files.filter((f) => f.status === "ok").length;
@@ -284,27 +286,41 @@ export default function AuftragParserPage() {
       {tab === "loading-text" && (
         <div className="auftrag-parser-page__loading-text">
           <p className="auftrag-parser-page__loading-text-hint">
-            რიგი შეესაბამება ზემოთ ფაილების სიაში მოწყობილ თანმიმდევრობას - გამოიყენეთ ↑/↓ რიგის შესაცვლელად. რომელიმე PDF-ს თუ ეს ნივთი არ აქვს, მისი ნომერი უბრალოდ გამოტოვებულია.
+            რიგი შეესაბამება ზემოთ ფაილების სიაში მოწყობილ თანმიმდევრობას - გამოიყენეთ ↑/↓ რიგის შესაცვლელად. ნომერი ყოველთვის შეესაბამება PDF-ის რიგით ნომერს, თუნდაც კონკრეტულ ფაილს ეს ნივთი არ ჰქონდეს.
           </p>
 
           <Card className="auftrag-parser-page__loading-text-block">
             <div className="auftrag-parser-page__loading-text-head">
               <h3>დუშთასეები</h3>
-              <Button disabled={!loadingText.duschtasse} onClick={() => void navigator.clipboard.writeText(loadingText.duschtasse).then(() => showToast("დაკოპირდა.", "ok"))}>
+              <Button
+                disabled={loadingText.duschtasseLines.length === 0}
+                onClick={() => void navigator.clipboard.writeText(loadingText.duschtasseLines.join("\n")).then(() => showToast("დაკოპირდა.", "ok"))}
+              >
                 კოპირება
               </Button>
             </div>
-            {loadingText.duschtasse ? <pre className="auftrag-parser-page__loading-text-pre">{loadingText.duschtasse}</pre> : <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>}
+            {loadingText.duschtasseLines.length > 0 ? (
+              <pre className="auftrag-parser-page__loading-text-pre">{loadingText.duschtasseLines.join("\n")}</pre>
+            ) : (
+              <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>
+            )}
           </Card>
 
           <Card className="auftrag-parser-page__loading-text-block">
             <div className="auftrag-parser-page__loading-text-head">
               <h3>შუშა (+ კარი)</h3>
-              <Button disabled={!loadingText.glasKari} onClick={() => void navigator.clipboard.writeText(loadingText.glasKari).then(() => showToast("დაკოპირდა.", "ok"))}>
+              <Button
+                disabled={loadingText.glasKariLines.length === 0}
+                onClick={() => void navigator.clipboard.writeText(loadingText.glasKariLines.join("\n")).then(() => showToast("დაკოპირდა.", "ok"))}
+              >
                 კოპირება
               </Button>
             </div>
-            {loadingText.glasKari ? <pre className="auftrag-parser-page__loading-text-pre">{loadingText.glasKari}</pre> : <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>}
+            {loadingText.glasKariLines.length > 0 ? (
+              <pre className="auftrag-parser-page__loading-text-pre">{loadingText.glasKariLines.join("\n")}</pre>
+            ) : (
+              <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>
+            )}
           </Card>
         </div>
       )}
