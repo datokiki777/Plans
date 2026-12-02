@@ -1,0 +1,5 @@
+.auftrag-parser__dialog-hint {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  margin-top: var(--space-2);
+}

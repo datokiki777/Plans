@@ -9,6 +9,7 @@ const CorrectionsPage = lazy(() => import("@/routes/CorrectionsPage"));
 const AllCorrectionsPage = lazy(() => import("@/routes/AllCorrectionsPage"));
 const GroupsPage = lazy(() => import("@/routes/GroupsPage"));
 const LoadingPage = lazy(() => import("@/routes/LoadingPage"));
+const AuftragParserPage = lazy(() => import("@/routes/AuftragParserPage"));
 const WorkersPage = lazy(() => import("@/routes/WorkersPage"));
 const TemplatesPage = lazy(() => import("@/routes/TemplatesPage"));
 const SettingsPage = lazy(() => import("@/routes/SettingsPage"));
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
       { path: "groups", element: <GroupsPage /> },
       { path: "loading", element: <LoadingPage /> },
       { path: "loading/:id", element: <LoadingPage /> },
+      { path: "loading/parse", element: <AuftragParserPage /> },
       { path: "periods", element: <WorkersPage /> },
       { path: "periods/:id", element: <WorkersPage /> },
       { path: "templates", element: <TemplatesPage /> },

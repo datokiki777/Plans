@@ -11,6 +11,7 @@ import type { GroupPeriod } from "@/entities/group-period";
 import type { Correction } from "@/entities/correction";
 import type { CorrectionFile } from "@/entities/correction-file";
 import type { MigrationRecord } from "@/entities/migration-record";
+import type { ParserRule } from "@/entities/parser-rule";
 
 /**
  * V2's database name is deliberately different from V1's ("shower-plan-assistant")
@@ -35,6 +36,7 @@ export class AppDatabase extends Dexie {
   corrections!: EntityTable<Correction, "id">;
   correctionFiles!: EntityTable<CorrectionFile, "id">;
   migrationRecords!: EntityTable<MigrationRecord, "id">;
+  parserRules!: EntityTable<ParserRule, "id">;
 
   constructor(name: string = V2_DB_NAME) {
     super(name);
@@ -210,6 +212,29 @@ export class AppDatabase extends Dexie {
       corrections: "id, jobId, status",
       correctionFiles: "id, correctionId",
       migrationRecords: "id, sourceExportId"
+    });
+
+    // Version 10: adds the parserRules table (the Auftrag-PDF material
+    // parser's "learning" rules - ignore/merge/rename/unit, see
+    // entities/parser-rule and features/auftrag-parser/rules.ts) - a
+    // genuinely new table, so a full .stores() definition again, same as
+    // version 5/9. Deliberately NOT part of the JSON backup/restore
+    // (features/backup) - these rules are a local parsing preference, not
+    // business data worth exporting.
+    this.version(10).stores({
+      clients: "id, fullName, archivedAt",
+      jobs: "id, clientId, groupId, status, jobDate, [groupId+status]",
+      groups: "id, name, archivedAt",
+      fieldTemplates: "id, fieldKey, [fieldKey+sortOrder]",
+      loadingLists: "id, archivedAt",
+      loadingItems: "id, loadingListId, [loadingListId+category]",
+      workers: "id, archivedAt",
+      stays: "id, workerId, [workerId+entryDate]",
+      groupPeriods: "id, groupId, [groupId+startDate]",
+      corrections: "id, jobId, status",
+      correctionFiles: "id, correctionId",
+      migrationRecords: "id, sourceExportId",
+      parserRules: "id, kind"
     });
   }
 }

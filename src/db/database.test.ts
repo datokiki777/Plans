@@ -18,13 +18,13 @@ describe("AppDatabase", () => {
     expect(V2_DB_NAME).not.toBe("shower-plan-assistant");
   });
 
-  it("opens successfully at the current schema version with all nine tables", async () => {
+  it("opens successfully at the current schema version with all ten tables", async () => {
     const testDb = new AppDatabase(`test-${crypto.randomUUID()}`);
     openDatabases.push(testDb);
 
     await testDb.open();
 
-    expect(testDb.verno).toBe(9);
+    expect(testDb.verno).toBe(10);
     expect(testDb.tables.map((t) => t.name).sort()).toEqual(
       [
         "clients",
@@ -37,6 +37,7 @@ describe("AppDatabase", () => {
         "loadingItems",
         "loadingLists",
         "migrationRecords",
+        "parserRules",
         "stays",
         "workers"
       ].sort()
@@ -95,7 +96,7 @@ describe("AppDatabase", () => {
     openDatabases.push(upgraded);
     await upgraded.open();
 
-    expect(upgraded.verno).toBe(9);
+    expect(upgraded.verno).toBe(10);
     const migratedJob = await upgraded.jobs.get("legacy-job-1");
     expect(migratedJob?.statusBeforeArchive).toBeNull();
     expect(migratedJob?.status).toBe("archived"); // untouched by the migration itself
@@ -380,6 +381,43 @@ describe("AppDatabase", () => {
 
     expect(await upgraded.corrections.where("jobId").equals("job-legacy").count()).toBe(1);
     expect(await upgraded.correctionFiles.where("correctionId").equals("correction-1").count()).toBe(1);
+  });
+
+  it("migrates an existing pre-version-10 database: the new parserRules table exists and is usable", async () => {
+    const dbName = `test-migration-v10-${crypto.randomUUID()}`;
+
+    const legacyDb = new Dexie(dbName);
+    legacyDb.version(9).stores({
+      clients: "id, fullName, archivedAt",
+      jobs: "id, clientId, groupId, status, jobDate, [groupId+status]",
+      groups: "id, name, archivedAt",
+      fieldTemplates: "id, fieldKey, [fieldKey+sortOrder]",
+      loadingLists: "id, archivedAt",
+      loadingItems: "id, loadingListId, [loadingListId+category]",
+      workers: "id, archivedAt",
+      stays: "id, workerId, [workerId+entryDate]",
+      groupPeriods: "id, groupId, [groupId+startDate]",
+      corrections: "id, jobId, status",
+      correctionFiles: "id, correctionId",
+      migrationRecords: "id, sourceExportId"
+    });
+    await legacyDb.open();
+    legacyDb.close();
+
+    const upgraded = new AppDatabase(dbName);
+    openDatabases.push(upgraded);
+    await upgraded.open();
+
+    expect(upgraded.verno).toBe(10);
+    await upgraded.parserRules.add({
+      id: "rule-1",
+      kind: "ignore",
+      pattern: "rabatt",
+      replacement: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z"
+    });
+    expect(await upgraded.parserRules.where("kind").equals("ignore").count()).toBe(1);
   });
 
   it("can write and read a record in each table (basic round-trip)", async () => {

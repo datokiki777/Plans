@@ -10,6 +10,7 @@ import { LocalStayRepository } from "./stay.repository";
 import { LocalCorrectionRepository } from "./correction.repository";
 import { LocalCorrectionFileRepository } from "./correction-file.repository";
 import { LocalMigrationRepository } from "./migration.repository";
+import { LocalParserRuleRepository } from "./parser-rule.repository";
 
 /**
  * Single place the app wires repository interfaces to their concrete
@@ -30,6 +31,7 @@ export const stayRepository = new LocalStayRepository(db);
 export const correctionRepository = new LocalCorrectionRepository(db);
 export const correctionFileRepository = new LocalCorrectionFileRepository(db);
 export const migrationRepository = new LocalMigrationRepository(db);
+export const parserRuleRepository = new LocalParserRuleRepository(db);
 
 export type { ClientRepository } from "./client.repository";
 export type { JobRepository } from "./job.repository";
@@ -42,3 +44,4 @@ export type { StayRepository } from "./stay.repository";
 export type { CorrectionRepository, CorrectionUpdate } from "./correction.repository";
 export type { CorrectionFileRepository } from "./correction-file.repository";
 export type { MigrationRepository } from "./migration.repository";
+export type { ParserRuleRepository } from "./parser-rule.repository";

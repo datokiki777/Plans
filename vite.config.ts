@@ -14,7 +14,14 @@ export default defineConfig({
       workbox: {
         // Precache only the built app shell (JS/CSS/HTML/icons). Business data lives in
         // IndexedDB and must never be part of the service worker cache - see ARCHITECTURE.md §7.
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest}"],
+        // "mjs" added for pdfjs-dist's worker script (features/auftrag-parser) -
+        // without it the lazily-loaded worker file is served but never
+        // precached, so offline would briefly break the PDF parser page.
+        globPatterns: ["**/*.{js,mjs,css,html,svg,png,ico,webmanifest}"],
+        // pdf.js's own worker build is ~1.3MB (the biggest single asset in
+        // the app by far) - the default 2MB-per-file precache limit is
+        // close enough to that to be worth raising explicitly.
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         clientsClaim: false, // do not take control immediately; avoids surprising an open tab mid-session
         skipWaiting: false, // update is applied only when the user confirms via the update prompt
@@ -22,7 +29,7 @@ export default defineConfig({
         // even ones that already dismissed an earlier update prompt - it
         // changes sw.js's own bytes, so the browser's periodic byte-diff
         // check finds a genuinely new service worker again.
-        cacheId: "plans-v2-75"
+        cacheId: "plans-v2-76"
       },
       manifest: {
         name: "Plans",

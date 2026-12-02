@@ -1,0 +1,37 @@
+.auftrag-rules-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.auftrag-rules-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.auftrag-rules-list__info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
+.auftrag-rules-list__kind {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-brand);
+  background: var(--color-brand-soft);
+  border-radius: 999px;
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+
+.auftrag-rules-list__pattern {
+  font-weight: 600;
+}
+
+.auftrag-rules-list__arrow {
+  color: var(--color-muted);
+}
