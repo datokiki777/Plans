@@ -10,7 +10,7 @@ import type { ParserRule } from "@/entities/parser-rule";
 import { parseAuftragPdf } from "@/features/auftrag-parser/parser";
 import { applyRules, aggregateRows, findMatchingRule } from "@/features/auftrag-parser/rules";
 import { buildCsv, downloadCsv } from "@/features/auftrag-parser/csv";
-import { categorizeRow, type AuftragCategory } from "@/features/auftrag-parser/categorize";
+import { categorizeRow, orderByCategory, type AuftragCategory } from "@/features/auftrag-parser/categorize";
 import { buildLoadingText } from "@/features/auftrag-parser/loadingText";
 import type { AggregatedRow, FileParseResult } from "@/features/auftrag-parser/types";
 import { EditNameDialog } from "@/features/auftrag-parser/EditNameDialog";
@@ -116,7 +116,18 @@ export default function AuftragParserPage() {
 
   const handleSaveMerge = async (canonicalName: string) => {
     if (!mergeTarget) return;
-    await parserRuleRepository.create({ kind: "merge", pattern: (mergeTarget.id || mergeTarget.name).toLowerCase(), replacement: canonicalName });
+    const pattern = (mergeTarget.id || mergeTarget.name).toLowerCase();
+    await parserRuleRepository.create({ kind: "merge", pattern, replacement: canonicalName });
+    // A merge means "these ARE the same position" - but the aggregation key
+    // also includes the unit, so two real-world entries that only differ
+    // because one PDF left the Einheit column blank (or used a different
+    // wording) would still end up in separate groups after only the name is
+    // unified. Carry the chosen target's unit over too, the same way
+    // "შეასწორე" already bundles a rename with a unit correction.
+    const target = aggregated.find((c) => (c.name || c.id) === canonicalName);
+    if (target && target.unit !== mergeTarget.unit) {
+      await parserRuleRepository.create({ kind: "unit", pattern, replacement: target.unit });
+    }
     setMergeTarget(null);
     reloadRules();
     showToast("გაერთიანებულია.", "ok");
@@ -140,7 +151,11 @@ export default function AuftragParserPage() {
   };
 
   const handleExport = () => {
-    downloadCsv(`masalebi-${new Date().toISOString().slice(0, 10)}.csv`, buildCsv(visible));
+    // Same grouping as the "დატვირთვის ტექსტი" tab, so the CSV reads in the
+    // same order the user thinks about the job in: Duschtasse, then
+    // glass+door, then the rest of the material - instead of one flat
+    // alphabetical list where those get scattered among everything else.
+    downloadCsv(`masalebi-${new Date().toISOString().slice(0, 10)}.csv`, buildCsv(orderByCategory(visible, rules)));
   };
 
   const okCount = files.filter((f) => f.status === "ok").length;

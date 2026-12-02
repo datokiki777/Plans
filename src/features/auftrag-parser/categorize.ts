@@ -54,6 +54,24 @@ export function extractDimension(name: string): string {
   return match[1].replace(/\s*x\s*/i, "×");
 }
 
+/** Reorders rows so Duschtasse items come first, glass+door items next, and
+ * everything else after - the same grouping the "დატვირთვის ტექსტი" tab
+ * uses, so the CSV export reads in the same order instead of scattering
+ * those items alphabetically among all the other material. Stable within
+ * each group (keeps whatever relative order the rows were already in). */
+export function orderByCategory<T extends { id: string; name: string }>(rows: T[], rules: ParserRule[]): T[] {
+  const duschtasse: T[] = [];
+  const glasKari: T[] = [];
+  const rest: T[] = [];
+  for (const row of rows) {
+    const category = categorizeRow(row, rules);
+    if (category === "duschtasse") duschtasse.push(row);
+    else if (category === "glas" || category === "kari") glasKari.push(row);
+    else rest.push(row);
+  }
+  return [...duschtasse, ...glasKari, ...rest];
+}
+
 /** The Georgian door-type word to prefix a "kari" item's dimension with -
  * the one piece of this format that isn't derivable from the PDF text
  * itself, so new door names fall back to a generic "კარი" rather than

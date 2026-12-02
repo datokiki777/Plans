@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ParserRule } from "@/entities/parser-rule";
 import type { AuftragRow } from "./types";
-import { autoCategorize, categorizeRow, doorTypeLabel, extractDimension } from "./categorize";
+import { autoCategorize, categorizeRow, doorTypeLabel, extractDimension, orderByCategory } from "./categorize";
 
 function row(partial: Partial<AuftragRow>): AuftragRow {
   return { nr: 1, id: "", name: "", unit: "", qty: 0, ...partial };
@@ -80,6 +80,20 @@ describe("extractDimension", () => {
 
   it("falls back to the raw name when no dimension is found", () => {
     expect(extractDimension("Doppelflügeltür")).toBe("Doppelflügeltür");
+  });
+});
+
+describe("orderByCategory", () => {
+  it("puts duschtasse rows first, glass+door rows next, and everything else after, keeping each group's relative order", () => {
+    const rows = [
+      row({ name: "XPS Platte Styrodur 20mm" }),
+      row({ name: "Festglas / Seitenwand 70 cm" }),
+      row({ name: "Duschtasse 170x76 cm" }),
+      row({ name: "Haltegriff 80 cm" }),
+      row({ name: "Doppelflügeltür 100 cm" })
+    ];
+    const ordered = orderByCategory(rows, []);
+    expect(ordered.map((r) => r.name)).toEqual(["Duschtasse 170x76 cm", "Festglas / Seitenwand 70 cm", "Doppelflügeltür 100 cm", "XPS Platte Styrodur 20mm", "Haltegriff 80 cm"]);
   });
 });
 

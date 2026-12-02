@@ -94,6 +94,27 @@ describe("aggregateRows", () => {
     expect(result).toHaveLength(2);
   });
 
+  it("a merge rule alone does not unify two entries whose unit also differs (needs an accompanying unit rule)", () => {
+    // Regression context: real PDFs sometimes leave the Einheit column
+    // blank for a position that another PDF fills in - merging the name
+    // alone still leaves them in separate groups, since unit is also part
+    // of the aggregation key. See the next test for the full fix.
+    const rows = [row({ id: "", name: "Eckventil", unit: "Stück", qty: 2 }), row({ id: "Eckventil", name: "Eckventil", unit: "", qty: 4 })].map((r) =>
+      applyRules(r, [rule({ kind: "merge", pattern: "eckventil", replacement: "Eckventil" })])
+    );
+    const result = aggregateRows([{ fileName: "a.pdf", rows }]);
+    expect(result).toHaveLength(2);
+  });
+
+  it("a merge rule together with a unit rule (as the UI now creates both together) fully unifies the two entries", () => {
+    const rows = [row({ id: "", name: "Eckventil", unit: "Stück", qty: 2 }), row({ id: "Eckventil", name: "Eckventil", unit: "", qty: 4 })].map((r) =>
+      applyRules(r, [rule({ kind: "merge", pattern: "eckventil", replacement: "Eckventil" }), rule({ kind: "unit", pattern: "eckventil", replacement: "Stück" })])
+    );
+    const result = aggregateRows([{ fileName: "a.pdf", rows }]);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.qty).toBe(6);
+  });
+
   it("an ignore rule hides the whole aggregated group", () => {
     const rows = [row({ id: "", name: "Rabatt", unit: "Pauschale", qty: 1 })].map((r) => applyRules(r, [rule({ kind: "ignore", pattern: "rabatt" })]));
     const group = aggregateRows([{ fileName: "a.pdf", rows }])[0];
