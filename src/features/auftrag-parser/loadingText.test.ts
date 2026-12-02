@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import type { AuftragRow, ParsedAuftrag } from "./types";
+import { buildLoadingText } from "./loadingText";
+
+function row(partial: Partial<AuftragRow>): AuftragRow {
+  return { nr: 1, id: "", name: "", unit: "", qty: 0, ...partial };
+}
+
+function file(fileName: string, rows: AuftragRow[]): ParsedAuftrag {
+  return { meta: { fileName, adresse: "", kunde: "", sachbearbeiter: "", vertriebler: "" }, rows };
+}
+
+describe("buildLoadingText", () => {
+  it("numbers each job by its position in the given file order, one line per file", () => {
+    const files = [
+      file("a.pdf", [row({ name: "Duschtasse 170x76 cm" })]),
+      file("b.pdf", [row({ name: "Duschtasse 140x90 cm" })])
+    ];
+    const { duschtasse } = buildLoadingText(files, []);
+    expect(duschtasse).toBe("1. 170×76 სმ.\n2. 140×90 სმ.");
+  });
+
+  it("combines a single glass with its door on one line, separated by an em dash", () => {
+    const files = [file("a.pdf", [row({ id: "SPPK70", name: "Festglas / Seitenwand 70 cm" }), row({ id: "W30JE-195-6", name: "Schwenkelement 30 cm für Festglas / Seitenwand neu" })])];
+    const { glasKari } = buildLoadingText(files, []);
+    expect(glasKari).toBe("1. შუშა 70სმ. SPPK70 — კარი: კარი 30სმ. W30JE-195-6");
+  });
+
+  it("labels a Doppelflügeltür as a western door", () => {
+    const files = [file("a.pdf", [row({ id: "SPPK80", name: "Festglas / Seitenwand 80 cm" }), row({ id: "PK2-10-95", name: "Doppelflügeltür 100 cm" })])];
+    const { glasKari } = buildLoadingText(files, []);
+    expect(glasKari).toBe("1. შუშა 80სმ. SPPK80 — კარი: ვესტერნი კარი 100სმ. PK2-10-95");
+  });
+
+  it("combines two glass panes into one line without a door", () => {
+    const files = [file("a.pdf", [row({ id: "SPPK90", name: "Festglas / Seitenwand 90 cm" }), row({ id: "SPPK50", name: "Festglas / Seitenwand 50 cm" })])];
+    const { glasKari } = buildLoadingText(files, []);
+    expect(glasKari).toBe("1. შუშა 2ც. 90 და 50სმ. SPPK90 / SPPK50");
+  });
+
+  it("keeps the job's line number even when it has no glass, only a door-less glass, or neither", () => {
+    const files = [
+      file("a.pdf", [row({ id: "SPPK70", name: "Festglas / Seitenwand 70 cm" })]), // job 1: glass only
+      file("b.pdf", [row({ name: "irrelevant material" })]), // job 2: neither -> no line at all
+      file("c.pdf", [row({ id: "W40JE-195-6", name: "Schwenkelement 40 cm für Festglas / Seitenwand neu" })]) // job 3: door only
+    ];
+    const { glasKari } = buildLoadingText(files, []);
+    expect(glasKari).toBe("1. შუშა 70სმ. SPPK70\n3. კარი: კარი 40სმ. W40JE-195-6");
+  });
+
+  it("skips a job's duschtasse line entirely when that job has none", () => {
+    const files = [file("a.pdf", [row({ name: "Duschtasse 170x76 cm" })]), file("b.pdf", [row({ name: "irrelevant material" })])];
+    const { duschtasse } = buildLoadingText(files, []);
+    expect(duschtasse).toBe("1. 170×76 სმ.");
+  });
+});

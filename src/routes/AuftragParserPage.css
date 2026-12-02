@@ -24,6 +24,33 @@
   font-size: var(--text-sm);
 }
 
+.auftrag-parser-page__file-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.auftrag-parser-page__file-reorder {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.auftrag-parser-page__file-reorder button {
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  border-radius: 4px;
+  width: 22px;
+  height: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.auftrag-parser-page__file-reorder button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .auftrag-parser-page__file--error {
   color: var(--color-danger);
 }
@@ -123,4 +150,45 @@
   flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-2);
+}
+
+.auftrag-parser-page__loading-text {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.auftrag-parser-page__loading-text-hint {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.auftrag-parser-page__loading-text-block {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.auftrag-parser-page__loading-text-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.auftrag-parser-page__loading-text-head h3 {
+  margin: 0;
+}
+
+.auftrag-parser-page__loading-text-pre {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  background: var(--color-surface-soft);
+  border-radius: 8px;
+  padding: var(--space-2);
+  margin: 0;
+}
+
+.auftrag-parser-page__loading-text-empty {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
 }

@@ -10,13 +10,16 @@ import type { ParserRule } from "@/entities/parser-rule";
 import { parseAuftragPdf } from "@/features/auftrag-parser/parser";
 import { applyRules, aggregateRows, findMatchingRule } from "@/features/auftrag-parser/rules";
 import { buildCsv, downloadCsv } from "@/features/auftrag-parser/csv";
+import { categorizeRow, type AuftragCategory } from "@/features/auftrag-parser/categorize";
+import { buildLoadingText } from "@/features/auftrag-parser/loadingText";
 import type { AggregatedRow, FileParseResult } from "@/features/auftrag-parser/types";
 import { EditNameDialog } from "@/features/auftrag-parser/EditNameDialog";
 import { MergeDialog } from "@/features/auftrag-parser/MergeDialog";
+import { CategoryDialog } from "@/features/auftrag-parser/CategoryDialog";
 import { RulesList } from "@/features/auftrag-parser/RulesList";
 import "./AuftragParserPage.css";
 
-type Tab = "result" | "rules";
+type Tab = "result" | "loading-text" | "rules";
 
 export default function AuftragParserPage() {
   const [files, setFiles] = useState<FileParseResult[]>([]);
@@ -27,6 +30,7 @@ export default function AuftragParserPage() {
   const [tab, setTab] = useState<Tab>("result");
   const [editTarget, setEditTarget] = useState<AggregatedRow | null>(null);
   const [mergeTarget, setMergeTarget] = useState<AggregatedRow | null>(null);
+  const [categoryTarget, setCategoryTarget] = useState<AggregatedRow | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const showToast = useToast();
 
@@ -52,6 +56,24 @@ export default function AuftragParserPage() {
     setFiles((prev) => [...prev, ...results]);
     setLoading(false);
   };
+
+  const moveFile = (index: number, direction: -1 | 1) => {
+    setFiles((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const a = next[index];
+      const b = next[target];
+      if (!a || !b) return prev;
+      next[index] = b;
+      next[target] = a;
+      return next;
+    });
+  };
+
+  const okFiles = useMemo(() => files.filter((f): f is Extract<FileParseResult, { status: "ok" }> => f.status === "ok").map((f) => f.parsed), [files]);
+
+  const loadingText = useMemo(() => buildLoadingText(okFiles, rules), [okFiles, rules]);
 
   const aggregated = useMemo(() => {
     const byFile = files
@@ -105,6 +127,18 @@ export default function AuftragParserPage() {
     reloadRules();
   };
 
+  const handleSaveCategory = async (category: AuftragCategory | null) => {
+    if (!categoryTarget) return;
+    const existing = findMatchingRule(rules, "category", categoryTarget.id, categoryTarget.name);
+    if (existing) await parserRuleRepository.delete(existing.id);
+    if (category) {
+      await parserRuleRepository.create({ kind: "category", pattern: (categoryTarget.id || categoryTarget.name).toLowerCase(), replacement: category });
+    }
+    setCategoryTarget(null);
+    reloadRules();
+    showToast(category ? "კატეგორია შენახულია." : "კატეგორია მოხსნილია.", "ok");
+  };
+
   const handleExport = () => {
     downloadCsv(`masalebi-${new Date().toISOString().slice(0, 10)}.csv`, buildCsv(visible));
   };
@@ -144,6 +178,14 @@ export default function AuftragParserPage() {
           <ul className="auftrag-parser-page__file-list">
             {files.map((f, i) => (
               <li key={i} className={f.status === "error" ? "auftrag-parser-page__file--error" : "auftrag-parser-page__file--ok"}>
+                <span className="auftrag-parser-page__file-reorder">
+                  <button type="button" disabled={i === 0} onClick={() => moveFile(i, -1)} aria-label="აწევა">
+                    ↑
+                  </button>
+                  <button type="button" disabled={i === files.length - 1} onClick={() => moveFile(i, 1)} aria-label="დაწევა">
+                    ↓
+                  </button>
+                </span>
                 {f.status === "ok" ? (
                   <>
                     ✓ {f.parsed.meta.fileName} - {f.parsed.rows.length} პოზიცია{f.parsed.meta.adresse ? ` (${f.parsed.meta.adresse})` : ""}
@@ -163,6 +205,9 @@ export default function AuftragParserPage() {
         <div className="auftrag-parser-page__tabs">
           <button type="button" className={tab === "result" ? "auftrag-parser-page__tab--active" : ""} onClick={() => setTab("result")}>
             შედეგი
+          </button>
+          <button type="button" className={tab === "loading-text" ? "auftrag-parser-page__tab--active" : ""} onClick={() => setTab("loading-text")}>
+            დატვირთვის ტექსტი
           </button>
           <button type="button" className={tab === "rules" ? "auftrag-parser-page__tab--active" : ""} onClick={() => setTab("rules")}>
             წესები{rules.length > 0 ? ` (${rules.length})` : ""}
@@ -212,6 +257,7 @@ export default function AuftragParserPage() {
                     )}
                     <Button onClick={() => setMergeTarget(row)}>გააერთიანე…</Button>
                     <Button onClick={() => setEditTarget(row)}>შეასწორე</Button>
+                    <Button onClick={() => setCategoryTarget(row)}>კატეგორია</Button>
                   </div>
                 </Card>
               ))}
@@ -220,10 +266,45 @@ export default function AuftragParserPage() {
         </>
       )}
 
+      {tab === "loading-text" && (
+        <div className="auftrag-parser-page__loading-text">
+          <p className="auftrag-parser-page__loading-text-hint">
+            რიგი შეესაბამება ზემოთ ფაილების სიაში მოწყობილ თანმიმდევრობას - გამოიყენეთ ↑/↓ რიგის შესაცვლელად. რომელიმე PDF-ს თუ ეს ნივთი არ აქვს, მისი ნომერი უბრალოდ გამოტოვებულია.
+          </p>
+
+          <Card className="auftrag-parser-page__loading-text-block">
+            <div className="auftrag-parser-page__loading-text-head">
+              <h3>დუშთასეები</h3>
+              <Button disabled={!loadingText.duschtasse} onClick={() => void navigator.clipboard.writeText(loadingText.duschtasse).then(() => showToast("დაკოპირდა.", "ok"))}>
+                კოპირება
+              </Button>
+            </div>
+            {loadingText.duschtasse ? <pre className="auftrag-parser-page__loading-text-pre">{loadingText.duschtasse}</pre> : <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>}
+          </Card>
+
+          <Card className="auftrag-parser-page__loading-text-block">
+            <div className="auftrag-parser-page__loading-text-head">
+              <h3>შუშა (+ კარი)</h3>
+              <Button disabled={!loadingText.glasKari} onClick={() => void navigator.clipboard.writeText(loadingText.glasKari).then(() => showToast("დაკოპირდა.", "ok"))}>
+                კოპირება
+              </Button>
+            </div>
+            {loadingText.glasKari ? <pre className="auftrag-parser-page__loading-text-pre">{loadingText.glasKari}</pre> : <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>}
+          </Card>
+        </div>
+      )}
+
       {tab === "rules" && <RulesList rules={rules} onDelete={(id) => void handleDeleteRule(id)} />}
 
       <EditNameDialog open={editTarget !== null} row={editTarget} onClose={() => setEditTarget(null)} onSave={(name, unit) => void handleSaveEdit(name, unit)} />
       <MergeDialog open={mergeTarget !== null} row={mergeTarget} candidates={aggregated} onClose={() => setMergeTarget(null)} onSave={(name) => void handleSaveMerge(name)} />
+      <CategoryDialog
+        open={categoryTarget !== null}
+        row={categoryTarget}
+        current={categoryTarget ? categorizeRow(categoryTarget, rules) : null}
+        onClose={() => setCategoryTarget(null)}
+        onSave={(category) => void handleSaveCategory(category)}
+      />
     </div>
   );
 }

@@ -3,7 +3,16 @@ import { Button } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import type { ParserRule } from "@/entities/parser-rule";
 import { PARSER_RULE_KIND_LABELS } from "@/entities/parser-rule";
+import { CATEGORY_LABELS, type AuftragCategory } from "./categorize";
 import "./RulesList.css";
+
+/** "category" rules store an English key (duschtasse/glas/kari) as their
+ * replacement - shown to the user in Georgian, like everywhere else. */
+function displayReplacement(rule: ParserRule): string | null {
+  if (!rule.replacement) return null;
+  if (rule.kind === "category") return CATEGORY_LABELS[rule.replacement as AuftragCategory] ?? rule.replacement;
+  return rule.replacement;
+}
 
 export interface RulesListProps {
   rules: ParserRule[];
@@ -26,7 +35,7 @@ export function RulesList({ rules, onDelete }: RulesListProps) {
           <div className="auftrag-rules-list__info">
             <span className="auftrag-rules-list__kind">{PARSER_RULE_KIND_LABELS[rule.kind]}</span>
             <span className="auftrag-rules-list__pattern">„{rule.pattern}“</span>
-            {rule.replacement && <span className="auftrag-rules-list__arrow">→ {rule.replacement}</span>}
+            {displayReplacement(rule) && <span className="auftrag-rules-list__arrow">→ {displayReplacement(rule)}</span>}
           </div>
           <Button variant="danger" onClick={() => onDelete(rule.id)}>
             წაშლა
