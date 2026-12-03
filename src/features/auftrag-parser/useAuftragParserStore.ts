@@ -16,6 +16,12 @@ interface AuftragParserState {
   tab: Tab;
   setFiles: (updater: FileParseResult[] | ((prev: FileParseResult[]) => FileParseResult[])) => void;
   setTab: (tab: Tab) => void;
+  /** Page scroll position (this page scrolls the whole window, not an
+   * inner container) - persisted the same way as `files`/`tab`, so
+   * returning from another route (e.g. "დატვირთვა") resumes at the same
+   * spot in e.g. "დატვირთვის ტექსტი" instead of jumping back to the top. */
+  scrollY: number;
+  setScrollY: (value: number) => void;
 }
 
 export const useAuftragParserStore = create<AuftragParserState>()((set) => ({
@@ -23,5 +29,7 @@ export const useAuftragParserStore = create<AuftragParserState>()((set) => ({
   tab: "result",
   setFiles: (updater) =>
     set((state) => ({ files: typeof updater === "function" ? updater(state.files) : updater })),
-  setTab: (tab) => set({ tab })
+  setTab: (tab) => set({ tab }),
+  scrollY: 0,
+  setScrollY: (value) => set({ scrollY: value })
 }));

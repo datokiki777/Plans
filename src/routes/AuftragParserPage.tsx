@@ -47,6 +47,23 @@ export default function AuftragParserPage() {
     reloadRules();
   }, []);
 
+  // This page scrolls the whole window (no inner scroll container), so
+  // scroll position is tracked and restored the same way the dialogs'
+  // body scroll is - letting e.g. "დატვირთვის ტექსტი" resume where it
+  // was left after navigating away (e.g. to "დატვირთვა") and back.
+  useEffect(() => {
+    const handleScroll = () => useAuftragParserStore.getState().setScrollY(window.scrollY);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const savedScrollY = useAuftragParserStore.getState().scrollY;
+    if (!savedScrollY) return;
+    const id = requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   const handleFiles = async (selected: FileList) => {
     setLoading(true);
     const results: FileParseResult[] = [];
