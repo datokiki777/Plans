@@ -1,0 +1,42 @@
+.reference-viewer__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.reference-viewer__pdf {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.reference-viewer__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+}
+
+.reference-viewer__pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.reference-viewer__page-count {
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.reference-viewer__loading,
+.reference-viewer__error {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.reference-viewer__error {
+  color: var(--color-danger);
+}

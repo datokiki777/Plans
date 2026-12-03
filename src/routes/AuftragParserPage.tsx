@@ -17,6 +17,7 @@ import { EditNameDialog } from "@/features/auftrag-parser/EditNameDialog";
 import { MergeDialog } from "@/features/auftrag-parser/MergeDialog";
 import { CategoryDialog } from "@/features/auftrag-parser/CategoryDialog";
 import { RulesList } from "@/features/auftrag-parser/RulesList";
+import { ReferenceFileViewer } from "@/features/auftrag-parser/ReferenceFileViewer";
 import { useAuftragParserStore } from "@/features/auftrag-parser/useAuftragParserStore";
 import "./AuftragParserPage.css";
 
@@ -29,6 +30,8 @@ export default function AuftragParserPage() {
   const setFiles = useAuftragParserStore((s) => s.setFiles);
   const tab = useAuftragParserStore((s) => s.tab);
   const setTab = useAuftragParserStore((s) => s.setTab);
+  const refFiles = useAuftragParserStore((s) => s.refFiles);
+  const setRefFiles = useAuftragParserStore((s) => s.setRefFiles);
   const [rules, setRules] = useState<ParserRule[]>([]);
   const [loading, setLoading] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
@@ -37,6 +40,7 @@ export default function AuftragParserPage() {
   const [mergeTarget, setMergeTarget] = useState<AggregatedRow | null>(null);
   const [categoryTarget, setCategoryTarget] = useState<AggregatedRow | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const refInputRef = useRef<HTMLInputElement>(null);
   const showToast = useToast();
 
   const reloadRules = () => {
@@ -95,6 +99,18 @@ export default function AuftragParserPage() {
 
   const removeFile = (index: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // "+ სხვა" files are only ever viewed on screen (see ReferenceFileViewer),
+  // never parsed - a different-template order PDF or a photo/note the user
+  // wants open alongside the parsed data while filling in a new job.
+  const handleRefFiles = (selected: FileList) => {
+    const added = Array.from(selected).map((file) => ({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file }));
+    setRefFiles((prev) => [...prev, ...added]);
+  };
+
+  const removeRefFile = (id: string) => {
+    setRefFiles((prev) => prev.filter((r) => r.id !== id));
   };
 
   const okFiles = useMemo(() => files.filter((f): f is Extract<FileParseResult, { status: "ok" }> => f.status === "ok").map((f) => f.parsed), [files]);
@@ -219,9 +235,23 @@ export default function AuftragParserPage() {
             e.target.value = "";
           }}
         />
-        <Button variant="primary" onClick={() => inputRef.current?.click()} disabled={loading}>
-          {loading ? "მუშავდება…" : "+ PDF-ების არჩევა"}
-        </Button>
+        <input
+          ref={refInputRef}
+          type="file"
+          accept="application/pdf,image/*"
+          multiple
+          hidden
+          onChange={(e) => {
+            if (e.target.files && e.target.files.length > 0) handleRefFiles(e.target.files);
+            e.target.value = "";
+          }}
+        />
+        <div className="auftrag-parser-page__upload-buttons">
+          <Button variant="primary" onClick={() => inputRef.current?.click()} disabled={loading}>
+            {loading ? "მუშავდება…" : "+ PDF-ების არჩევა"}
+          </Button>
+          <Button onClick={() => refInputRef.current?.click()}>+ სხვა</Button>
+        </div>
         {files.length > 0 && (
           <p className="auftrag-parser-page__summary">
             არჩეულია {files.length} ფაილი - წარმატებული {okCount}
@@ -415,6 +445,22 @@ export default function AuftragParserPage() {
               <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>
             )}
           </Card>
+
+          {refFiles.length > 0 && (
+            <div className="auftrag-parser-page__ref-files">
+              {refFiles.map((r) => (
+                <Card key={r.id} className="auftrag-parser-page__loading-text-block">
+                  <div className="auftrag-parser-page__loading-text-head">
+                    <h3 className="auftrag-parser-page__ref-file-name">{r.file.name}</h3>
+                    <button type="button" className="auftrag-parser-page__file-remove" onClick={() => removeRefFile(r.id)} aria-label="წაშლა">
+                      ×
+                    </button>
+                  </div>
+                  <ReferenceFileViewer file={r.file} />
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

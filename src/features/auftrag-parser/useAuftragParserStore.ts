@@ -3,6 +3,15 @@ import type { FileParseResult } from "./types";
 
 type Tab = "result" | "loading-text" | "rules";
 
+/** A "+ სხვა" file - opened for on-screen viewing only (never parsed), so a
+ * job's other paperwork/photos can be read alongside the parsed PDF's data
+ * while filling in a new job. `id` is a stable key for React/removal,
+ * independent of the file's own name (two files can share a name). */
+export interface ReferenceFile {
+  id: string;
+  file: File;
+}
+
 /**
  * In-progress state for the "ამოკითხვა" (Auftrag parser) page, lifted out
  * of the route component's local state so it survives navigating away
@@ -22,6 +31,10 @@ interface AuftragParserState {
    * spot in e.g. "დატვირთვის ტექსტი" instead of jumping back to the top. */
   scrollY: number;
   setScrollY: (value: number) => void;
+  /** "+ სხვა" reference files (see ReferenceFile) - kept separately from
+   * `files` since these are never parsed, only viewed. */
+  refFiles: ReferenceFile[];
+  setRefFiles: (updater: ReferenceFile[] | ((prev: ReferenceFile[]) => ReferenceFile[])) => void;
 }
 
 export const useAuftragParserStore = create<AuftragParserState>()((set) => ({
@@ -31,5 +44,8 @@ export const useAuftragParserStore = create<AuftragParserState>()((set) => ({
     set((state) => ({ files: typeof updater === "function" ? updater(state.files) : updater })),
   setTab: (tab) => set({ tab }),
   scrollY: 0,
-  setScrollY: (value) => set({ scrollY: value })
+  setScrollY: (value) => set({ scrollY: value }),
+  refFiles: [],
+  setRefFiles: (updater) =>
+    set((state) => ({ refFiles: typeof updater === "function" ? updater(state.refFiles) : updater }))
 }));

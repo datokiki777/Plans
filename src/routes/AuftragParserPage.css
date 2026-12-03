@@ -12,6 +12,12 @@
   margin-bottom: var(--space-3);
 }
 
+.auftrag-parser-page__upload-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .auftrag-parser-page__summary {
   font-size: var(--text-sm);
   color: var(--color-muted);
@@ -214,4 +220,15 @@
 .auftrag-parser-page__loading-text-empty {
   font-size: var(--text-sm);
   color: var(--color-muted);
+}
+
+.auftrag-parser-page__ref-files {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.auftrag-parser-page__ref-file-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
