@@ -18,12 +18,17 @@ import "./ReferenceFileViewer.css";
  * rendering behaves the same way everywhere. Pinch-to-zoom on the rendered
  * canvas/image works like on any other page content (this app's viewport
  * never disables it), so no separate zoom control is needed.
+ *
+ * `pageIndex`/`onPageChange` make the PDF page a controlled value (owned by
+ * the caller's store, see ReferenceFile) rather than local state - this
+ * component unmounts whenever the user navigates away from the page and
+ * back, so page position has to live outside it to survive that.
  */
-export function ReferenceFileViewer({ file }: { file: File }) {
+export function ReferenceFileViewer({ file, pageIndex, onPageChange }: { file: File; pageIndex: number; onPageChange: (index: number) => void }) {
   if (file.type.startsWith("image/")) {
     return <ReferenceImageViewer file={file} />;
   }
-  return <ReferencePdfViewer file={file} />;
+  return <ReferencePdfViewer file={file} pageIndex={pageIndex} onPageChange={onPageChange} />;
 }
 
 function ReferenceImageViewer({ file }: { file: File }) {
@@ -39,9 +44,8 @@ function ReferenceImageViewer({ file }: { file: File }) {
   return <img src={url} alt={file.name} className="reference-viewer__image" />;
 }
 
-function ReferencePdfViewer({ file }: { file: File }) {
+function ReferencePdfViewer({ file, pageIndex, onPageChange }: { file: File; pageIndex: number; onPageChange: (index: number) => void }) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
-  const [pageIndex, setPageIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -51,7 +55,6 @@ function ReferencePdfViewer({ file }: { file: File }) {
     let cancelled = false;
     let loadedDoc: PDFDocumentProxy | null = null;
     setDoc(null);
-    setPageIndex(0);
     setError(null);
     (async () => {
       try {
@@ -74,11 +77,16 @@ function ReferencePdfViewer({ file }: { file: File }) {
     };
   }, [file]);
 
+  // A page index carried over from before this document loaded (e.g. the
+  // file slot was replaced by a shorter one) is clamped to what actually
+  // exists, rather than trying to render a page that isn't there.
+  const clampedPageIndex = doc ? Math.min(Math.max(pageIndex, 0), doc.numPages - 1) : 0;
+
   useEffect(() => {
     if (!doc) return;
     let cancelled = false;
     (async () => {
-      const page = await doc.getPage(pageIndex + 1);
+      const page = await doc.getPage(clampedPageIndex + 1);
       const viewport = page.getViewport({ scale: 1.5 });
       const canvas = canvasRef.current;
       if (!canvas || cancelled) return;
@@ -89,7 +97,7 @@ function ReferencePdfViewer({ file }: { file: File }) {
     return () => {
       cancelled = true;
     };
-  }, [doc, pageIndex]);
+  }, [doc, clampedPageIndex]);
 
   if (error) return <p className="reference-viewer__error">{error}</p>;
   if (!doc) return <p className="reference-viewer__loading">იხსნება…</p>;
@@ -99,13 +107,13 @@ function ReferencePdfViewer({ file }: { file: File }) {
       <canvas ref={canvasRef} className="reference-viewer__canvas" />
       {doc.numPages > 1 && (
         <div className="reference-viewer__pager">
-          <Button disabled={pageIndex === 0} onClick={() => setPageIndex((i) => i - 1)}>
+          <Button disabled={clampedPageIndex === 0} onClick={() => onPageChange(clampedPageIndex - 1)}>
             ← წინა
           </Button>
           <span className="reference-viewer__page-count">
-            გვერდი {pageIndex + 1} / {doc.numPages}
+            გვერდი {clampedPageIndex + 1} / {doc.numPages}
           </span>
-          <Button disabled={pageIndex === doc.numPages - 1} onClick={() => setPageIndex((i) => i + 1)}>
+          <Button disabled={clampedPageIndex === doc.numPages - 1} onClick={() => onPageChange(clampedPageIndex + 1)}>
             შემდეგი →
           </Button>
         </div>

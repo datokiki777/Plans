@@ -105,12 +105,16 @@ export default function AuftragParserPage() {
   // never parsed - a different-template order PDF or a photo/note the user
   // wants open alongside the parsed data while filling in a new job.
   const handleRefFiles = (selected: FileList) => {
-    const added = Array.from(selected).map((file) => ({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file }));
+    const added = Array.from(selected).map((file) => ({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, file, pageIndex: 0 }));
     setRefFiles((prev) => [...prev, ...added]);
   };
 
   const removeRefFile = (id: string) => {
     setRefFiles((prev) => prev.filter((r) => r.id !== id));
+  };
+
+  const setRefFilePage = (id: string, pageIndex: number) => {
+    setRefFiles((prev) => prev.map((r) => (r.id === id ? { ...r, pageIndex } : r)));
   };
 
   const okFiles = useMemo(() => files.filter((f): f is Extract<FileParseResult, { status: "ok" }> => f.status === "ok").map((f) => f.parsed), [files]);
@@ -456,7 +460,7 @@ export default function AuftragParserPage() {
                       ×
                     </button>
                   </div>
-                  <ReferenceFileViewer file={r.file} />
+                  <ReferenceFileViewer file={r.file} pageIndex={r.pageIndex} onPageChange={(i) => setRefFilePage(r.id, i)} />
                 </Card>
               ))}
             </div>

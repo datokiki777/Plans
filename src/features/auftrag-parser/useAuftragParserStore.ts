@@ -6,10 +6,14 @@ type Tab = "result" | "loading-text" | "rules";
 /** A "+ სხვა" file - opened for on-screen viewing only (never parsed), so a
  * job's other paperwork/photos can be read alongside the parsed PDF's data
  * while filling in a new job. `id` is a stable key for React/removal,
- * independent of the file's own name (two files can share a name). */
+ * independent of the file's own name (two files can share a name).
+ * `pageIndex` is a PDF's current page (ignored for images) - kept here
+ * rather than as local state inside the viewer component so it survives
+ * navigating away and back, the same as everything else on this page. */
 export interface ReferenceFile {
   id: string;
   file: File;
+  pageIndex: number;
 }
 
 /**
