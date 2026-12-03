@@ -17,6 +17,7 @@ import { normalizeMapsLink } from "@/shared/lib/maps";
 import { TEMPLATE_FIELD_KEYS, TEMPLATE_FIELD_LABELS, type FieldTemplate, type TemplateFieldKey } from "@/entities/template";
 import { useAllFieldTemplates } from "@/features/templates/useFieldTemplates";
 import { TemplateFieldButton } from "@/features/templates/TemplateFieldButton";
+import { useJobFormDraftStore } from "@/features/jobs/useJobFormDraftStore";
 import "./JobForm.css";
 
 export interface JobFormProps {
@@ -64,12 +65,38 @@ export function JobForm({ open, onClose, job, initialGroupId, onSaved }: JobForm
     defaultValues: JOB_FORM_DEFAULTS
   });
 
+  const setDraftValues = useJobFormDraftStore((s) => s.setValues);
+  const loadDraft = useJobFormDraftStore((s) => s.load);
+  const clearDraft = useJobFormDraftStore((s) => s.clear);
+
   useEffect(() => {
     if (!open) return;
     groupRepository.list({ includeArchived: true }).then(setGroups);
-    reset(job ? { ...jobToFormValues(job), googleMapsLink: "" } : { ...JOB_FORM_DEFAULTS, groupId: initialGroupId ?? "" });
+    const key = job ? job.id : "new";
+    // Only (re)load when a genuinely different job was opened than the one
+    // this draft already belongs to - this is what lets an in-progress
+    // form survive being closed, the route navigated away from and back
+    // (e.g. to "ამოკითხვა"), and the dialog reopened for the same (still
+    // unsaved) job, without wiping what was already typed.
+    const store = useJobFormDraftStore.getState();
+    if (store.loadedKey === key && store.values) {
+      reset(store.values);
+      return;
+    }
+    const initial = job ? { ...jobToFormValues(job), googleMapsLink: "" } : { ...JOB_FORM_DEFAULTS, groupId: initialGroupId ?? "" };
+    reset(initial);
+    loadDraft(key, initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, job, initialGroupId]);
+
+  // Mirror every keystroke into the draft store so it survives a
+  // navigate-away-and-back, not just a plain close/reopen.
+  useEffect(() => {
+    const subscription = watch((value) => {
+      if (open) setDraftValues(value as JobFormValues);
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, open, setDraftValues]);
 
   const resolveClientId = async (values: JobFormValues): Promise<string> => {
     const googleMapsLink = normalizeMapsLink(values.googleMapsLink);
@@ -122,6 +149,7 @@ export function JobForm({ open, onClose, job, initialGroupId, onSaved }: JobForm
       onSaved(created);
       showToast("სამუშაო დაემატა.", "ok");
     }
+    clearDraft();
     onClose();
   });
 

@@ -57,6 +57,12 @@ interface LoadingDialogDraftState {
    * next brand-new list starts from a clean slate rather than resuming
    * whatever was just submitted. */
   clear: () => void;
+  /** Whether the dialog should currently be shown, and for what: "new",
+   * an existing list's id, or null (closed). Lets the Loading page reopen
+   * the dialog automatically, in the right mode, after navigating away
+   * (e.g. to "ამოკითხვა") and back, instead of it just staying closed. */
+  openTarget: "new" | string | null;
+  setOpenTarget: (target: "new" | string | null) => void;
 }
 
 export const useLoadingDialogDraftStore = create<LoadingDialogDraftState>()((set) => ({
@@ -83,5 +89,7 @@ export const useLoadingDialogDraftStore = create<LoadingDialogDraftState>()((set
       mapsLink: "",
       specialNote: "",
       drafts: emptyDrafts()
-    })
+    }),
+  openTarget: null,
+  setOpenTarget: (openTarget) => set({ openTarget })
 }));

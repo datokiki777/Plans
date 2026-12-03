@@ -13,6 +13,7 @@ import { GroupPill } from "@/shared/ui/GroupPill";
 import { loadingRepository, groupRepository } from "@/db/repositories";
 import { useLoadingLists } from "@/features/loading/useLoadingLists";
 import { LoadingListDialog } from "@/features/loading/LoadingListDialog";
+import { useLoadingDialogDraftStore } from "@/features/loading/useLoadingDialogDraftStore";
 import { LoadingListViewDialog } from "@/features/loading/LoadingListViewDialog";
 import { LoadingShareCard } from "@/features/loading/LoadingShareCard";
 import { useLoadingShare } from "@/features/loading/useLoadingShare";
@@ -26,6 +27,7 @@ export default function LoadingPage() {
   const [includeArchived, setIncludeArchived] = useState(false);
   const { lists, reload } = useLoadingLists(query, { includeArchived });
   const [editTarget, setEditTarget] = useState<LoadingList | null | undefined>(undefined);
+  const setOpenTarget = useLoadingDialogDraftStore((s) => s.setOpenTarget);
   const [viewTarget, setViewTarget] = useState<LoadingList | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
   const groupsById = new Map(groups.map((g) => [g.id, g]));
@@ -35,8 +37,34 @@ export default function LoadingPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const openDialogFor = (target: LoadingList | null) => {
+    setEditTarget(target);
+    setOpenTarget(target ? target.id : "new");
+  };
+  const closeDialog = () => {
+    setEditTarget(undefined);
+    setOpenTarget(null);
+  };
+
   useEffect(() => {
     groupRepository.list({ includeArchived: true }).then(setGroups);
+  }, []);
+
+  // Reopen the "ახალი/რედაქტირება" dialog automatically if it was open
+  // before navigating away (e.g. to "ამოკითხვა") and back, instead of
+  // leaving the user to tap "+ სია"/"რედაქტირება" again every time.
+  useEffect(() => {
+    const target = useLoadingDialogDraftStore.getState().openTarget;
+    if (target === null) return;
+    if (target === "new") {
+      setEditTarget(null);
+      return;
+    }
+    loadingRepository.getList(target).then((list) => {
+      if (list) setEditTarget(list);
+      else setOpenTarget(null);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // A "🚚" job card on the Jobs page links here with the specific list's id
@@ -93,7 +121,7 @@ export default function LoadingPage() {
         eyebrow="Plans"
         title="დატვირთვა"
         actions={
-          <Button variant="primary" onClick={() => setEditTarget(null)}>
+          <Button variant="primary" onClick={() => openDialogFor(null)}>
             + სია
           </Button>
         }
@@ -130,7 +158,7 @@ export default function LoadingPage() {
             </button>
             <div className="loading-page__row-actions">
               <ShareIconButton onClick={() => void handleShare(list)} disabled={sharing} />
-              <Button onClick={() => setEditTarget(list)}>რედაქტირება</Button>
+              <Button onClick={() => openDialogFor(list)}>რედაქტირება</Button>
               {list.archivedAt ? (
                 <>
                   <Button onClick={() => void handleRestore(list)}>აღდგენა</Button>
@@ -148,8 +176,8 @@ export default function LoadingPage() {
         ))}
       </div>
 
-      <LoadingListViewDialog list={viewTarget} onClose={() => setViewTarget(null)} onEdit={(list) => setEditTarget(list)} />
-      <LoadingListDialog open={editTarget !== undefined} onClose={() => setEditTarget(undefined)} list={editTarget} onSaved={reload} />
+      <LoadingListViewDialog list={viewTarget} onClose={() => setViewTarget(null)} onEdit={(list) => openDialogFor(list)} />
+      <LoadingListDialog open={editTarget !== undefined} onClose={closeDialog} list={editTarget} onSaved={reload} />
 
       {/* Offscreen - only used as html2canvas's rasterization source when sharing. */}
       <LoadingShareCard ref={cardRef} title={activeList?.title ?? ""} items={activeItems} specialNote={activeList?.specialNote} />

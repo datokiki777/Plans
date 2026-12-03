@@ -218,15 +218,17 @@ export default function AuftragParserPage() {
                     ↓
                   </button>
                 </span>
-                {f.status === "ok" ? (
-                  <>
-                    ✓ {f.parsed.meta.fileName} - {f.parsed.rows.length} პოზიცია{f.parsed.meta.adresse ? ` (${f.parsed.meta.adresse})` : ""}
-                  </>
-                ) : (
-                  <>
-                    ✕ {f.fileName} - {f.message}
-                  </>
-                )}
+                <span className="auftrag-parser-page__file-text">
+                  {f.status === "ok" ? (
+                    <>
+                      ✓ {f.parsed.meta.fileName} - {f.parsed.rows.length} პოზიცია{f.parsed.meta.adresse ? ` (${f.parsed.meta.adresse})` : ""}
+                    </>
+                  ) : (
+                    <>
+                      ✕ {f.fileName} - {f.message}
+                    </>
+                  )}
+                </span>
               </li>
             ))}
           </ul>

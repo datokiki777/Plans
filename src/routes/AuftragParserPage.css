@@ -36,6 +36,16 @@
   flex-shrink: 0;
 }
 
+.auftrag-parser-page__file-text {
+  /* A long filename or error message (both unbreakable single "words" to
+     the browser) would otherwise force this flex item - and with it the
+     whole page - wider than the viewport, causing a confusing horizontal
+     scroll instead of wrapping onto new lines. */
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .auftrag-parser-page__file-reorder button {
   border: 1px solid var(--color-line);
   background: var(--color-surface);

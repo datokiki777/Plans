@@ -13,6 +13,7 @@ import { GroupPill } from "@/shared/ui/GroupPill";
 import { useJobs } from "@/features/jobs/useJobs";
 import { useJobsFilterStore, type JobsListTab } from "@/features/jobs/useJobsFilterStore";
 import { JobForm } from "@/features/jobs/JobForm";
+import { useJobFormDraftStore } from "@/features/jobs/useJobFormDraftStore";
 import { JobShareCard } from "@/features/jobs/JobShareCard";
 import { useJobShare } from "@/features/jobs/useJobShare";
 import { LoadingShareCard } from "@/features/loading/LoadingShareCard";
@@ -53,7 +54,12 @@ export default function JobsPage() {
   const periodsForSelectedGroup = useMemo(() => periods.filter((p) => p.groupId === groupId), [periods, groupId]);
   const selectedPeriod = periodsForSelectedGroup.find((p) => p.id === periodId);
   const [groupHighlightDates, setGroupHighlightDates] = useState<Map<string, string>>(new Map());
-  const [formOpen, setFormOpen] = useState(false);
+  // Lifted into a module-level store (instead of local useState) so the
+  // "+ ახალი" dialog reopens itself automatically after navigating away
+  // (e.g. to "ამოკითხვა") and back, instead of just staying closed.
+  const formOpen = useJobFormDraftStore((s) => s.isNewJobOpen);
+  const openNewJob = useJobFormDraftStore((s) => s.openNewJob);
+  const closeNewJob = useJobFormDraftStore((s) => s.closeNewJob);
   const [allLoadingLists, setAllLoadingLists] = useState<LoadingList[]>([]);
   const { jobs: jobsBeforePeriodFilter, reload } = useJobs({ tab, groupId: groupId || undefined, query });
   // The period picker is a further, purely date-based narrowing on top of
@@ -163,7 +169,7 @@ export default function JobsPage() {
         eyebrow="Plans"
         title="სამუშაოები"
         actions={
-          <Button variant="primary" onClick={() => setFormOpen(true)}>
+          <Button variant="primary" onClick={() => openNewJob()}>
             + სამუშაო
           </Button>
         }
@@ -287,7 +293,7 @@ export default function JobsPage() {
         )}
       </div>
 
-      <JobForm open={formOpen} onClose={() => setFormOpen(false)} initialGroupId={groupId} onSaved={reload} />
+      <JobForm open={formOpen} onClose={() => closeNewJob()} initialGroupId={groupId} onSaved={reload} />
 
       {/* Offscreen - only used as html2canvas's rasterization source when sharing. */}
       <JobShareCard ref={cardRef} job={activeJob} corrections={activeCorrections} />
