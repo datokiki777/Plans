@@ -24,15 +24,22 @@ interface JobFormDraftState {
   isNewJobOpen: boolean;
   openNewJob: () => void;
   closeNewJob: () => void;
+  /** The dialog body's scroll position, persisted the same way as the
+   * field values - so navigating away (e.g. to "ამოკითხვა") and back
+   * resumes at the same spot instead of jumping back to the top. */
+  scrollTop: number;
+  setScrollTop: (value: number) => void;
 }
 
 export const useJobFormDraftStore = create<JobFormDraftState>()((set) => ({
   loadedKey: null,
   values: null,
   setValues: (values) => set({ values }),
-  load: (key, values) => set({ loadedKey: key, values }),
-  clear: () => set({ loadedKey: null, values: null }),
+  load: (key, values) => set({ loadedKey: key, values, scrollTop: 0 }),
+  clear: () => set({ loadedKey: null, values: null, scrollTop: 0 }),
   isNewJobOpen: false,
   openNewJob: () => set({ isNewJobOpen: true }),
-  closeNewJob: () => set({ isNewJobOpen: false })
+  closeNewJob: () => set({ isNewJobOpen: false }),
+  scrollTop: 0,
+  setScrollTop: (value) => set({ scrollTop: value })
 }));

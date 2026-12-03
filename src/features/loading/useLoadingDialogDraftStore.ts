@@ -63,6 +63,11 @@ interface LoadingDialogDraftState {
    * (e.g. to "ამოკითხვა") and back, instead of it just staying closed. */
   openTarget: "new" | string | null;
   setOpenTarget: (target: "new" | string | null) => void;
+  /** The dialog body's scroll position, persisted the same way as the
+   * fields - so navigating away (e.g. to "ამოკითხვა") and back resumes
+   * at the same spot instead of jumping back to the top. */
+  scrollTop: number;
+  setScrollTop: (value: number) => void;
 }
 
 export const useLoadingDialogDraftStore = create<LoadingDialogDraftState>()((set) => ({
@@ -79,7 +84,7 @@ export const useLoadingDialogDraftStore = create<LoadingDialogDraftState>()((set
   setMapsLink: (value) => set({ mapsLink: value }),
   setSpecialNote: (value) => set({ specialNote: value }),
   setDrafts: (updater) => set((state) => ({ drafts: typeof updater === "function" ? updater(state.drafts) : updater })),
-  load: (key, initial) => set({ loadedKey: key, ...initial }),
+  load: (key, initial) => set({ loadedKey: key, scrollTop: 0, ...initial }),
   clear: () =>
     set({
       loadedKey: null,
@@ -88,8 +93,11 @@ export const useLoadingDialogDraftStore = create<LoadingDialogDraftState>()((set
       loadingDate: "",
       mapsLink: "",
       specialNote: "",
-      drafts: emptyDrafts()
+      drafts: emptyDrafts(),
+      scrollTop: 0
     }),
   openTarget: null,
-  setOpenTarget: (openTarget) => set({ openTarget })
+  setOpenTarget: (openTarget) => set({ openTarget }),
+  scrollTop: 0,
+  setScrollTop: (value) => set({ scrollTop: value })
 }));

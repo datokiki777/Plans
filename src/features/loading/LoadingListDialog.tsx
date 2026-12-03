@@ -89,6 +89,8 @@ export function LoadingListDialog({ open, onClose, list, onSaved }: LoadingListD
   const setDrafts = useLoadingDialogDraftStore((s) => s.setDrafts);
   const loadDraft = useLoadingDialogDraftStore((s) => s.load);
   const clearDraft = useLoadingDialogDraftStore((s) => s.clear);
+  const scrollTop = useLoadingDialogDraftStore((s) => s.scrollTop);
+  const setScrollTop = useLoadingDialogDraftStore((s) => s.setScrollTop);
   const [saving, setSaving] = useState(false);
   const { templates: specialNoteTemplates } = useFieldTemplates("loadingSpecialNote");
   const { templates: panelNameTemplates } = useFieldTemplates("loadingPanelName");
@@ -211,6 +213,8 @@ export function LoadingListDialog({ open, onClose, list, onSaved }: LoadingListD
       open={open}
       onClose={onClose}
       title={list ? "დატვირთვის სიის რედაქტირება" : "ახალი დატვირთვის სია"}
+      scrollTop={scrollTop}
+      onScroll={setScrollTop}
       footer={
         <>
           <Button onClick={onClose}>გაუქმება</Button>

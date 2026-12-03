@@ -68,6 +68,8 @@ export function JobForm({ open, onClose, job, initialGroupId, onSaved }: JobForm
   const setDraftValues = useJobFormDraftStore((s) => s.setValues);
   const loadDraft = useJobFormDraftStore((s) => s.load);
   const clearDraft = useJobFormDraftStore((s) => s.clear);
+  const scrollTop = useJobFormDraftStore((s) => s.scrollTop);
+  const setScrollTop = useJobFormDraftStore((s) => s.setScrollTop);
 
   useEffect(() => {
     if (!open) return;
@@ -161,6 +163,8 @@ export function JobForm({ open, onClose, job, initialGroupId, onSaved }: JobForm
       open={open}
       onClose={onClose}
       title={job ? "სამუშაოს რედაქტირება" : "ახალი სამუშაო"}
+      scrollTop={scrollTop}
+      onScroll={setScrollTop}
       footer={
         <>
           <Button onClick={onClose}>გაუქმება</Button>

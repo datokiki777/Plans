@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import "./Dialog.css";
 
 export interface DialogProps {
@@ -7,6 +7,14 @@ export interface DialogProps {
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** Scroll position to restore when the dialog opens, and a callback to
+   * report further scrolling - for a caller that persists its own state
+   * across a full remount (e.g. the loading list dialog, the job form),
+   * so it resumes at the same scroll position instead of jumping back to
+   * the top every time. Plain dialogs that don't persist state across
+   * remounts can ignore both - they open at the top either way. */
+  scrollTop?: number;
+  onScroll?: (scrollTop: number) => void;
 }
 
 /**
@@ -22,7 +30,9 @@ export interface DialogProps {
  * open; tapping it leaves the dialog mounted/open underneath (its own
  * draft state is unaffected) and simply navigates the page behind it.
  */
-export function Dialog({ open, onClose, title, children, footer }: DialogProps) {
+export function Dialog({ open, onClose, title, children, footer, scrollTop, onScroll }: DialogProps) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -39,12 +49,27 @@ export function Dialog({ open, onClose, title, children, footer }: DialogProps) 
     };
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (!open || !scrollTop) return;
+    // Wait a frame so the content (which may still be populating from a
+    // restored draft) has its final layout before jumping the scroll
+    // position, otherwise this can land short if the content grows after
+    // the first paint.
+    const id = requestAnimationFrame(() => {
+      if (bodyRef.current) bodyRef.current.scrollTop = scrollTop;
+    });
+    return () => cancelAnimationFrame(id);
+    // Intentionally only on open, not on every scrollTop change - this is
+    // a one-time restore, not a controlled binding.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   if (!open) return null;
 
   return (
     <div className="ui-dialog-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="ui-dialog" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="ui-dialog__body">
+        <div className="ui-dialog__body" ref={bodyRef} onScroll={onScroll ? (e) => onScroll(e.currentTarget.scrollTop) : undefined}>
           <h2 className="ui-dialog__title">{title}</h2>
           <div className="ui-dialog__content">{children}</div>
         </div>
