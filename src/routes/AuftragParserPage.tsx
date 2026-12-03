@@ -17,17 +17,22 @@ import { EditNameDialog } from "@/features/auftrag-parser/EditNameDialog";
 import { MergeDialog } from "@/features/auftrag-parser/MergeDialog";
 import { CategoryDialog } from "@/features/auftrag-parser/CategoryDialog";
 import { RulesList } from "@/features/auftrag-parser/RulesList";
+import { useAuftragParserStore } from "@/features/auftrag-parser/useAuftragParserStore";
 import "./AuftragParserPage.css";
 
-type Tab = "result" | "loading-text" | "rules";
-
 export default function AuftragParserPage() {
-  const [files, setFiles] = useState<FileParseResult[]>([]);
+  // Lifted into a module-level store (instead of local useState) so the
+  // uploaded files and active tab survive navigating away to another
+  // route (e.g. "დატვირთვა", to copy a measurement over by eye) and back,
+  // rather than resetting on every remount.
+  const files = useAuftragParserStore((s) => s.files);
+  const setFiles = useAuftragParserStore((s) => s.setFiles);
+  const tab = useAuftragParserStore((s) => s.tab);
+  const setTab = useAuftragParserStore((s) => s.setTab);
   const [rules, setRules] = useState<ParserRule[]>([]);
   const [loading, setLoading] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("result");
   const [editTarget, setEditTarget] = useState<AggregatedRow | null>(null);
   const [mergeTarget, setMergeTarget] = useState<AggregatedRow | null>(null);
   const [categoryTarget, setCategoryTarget] = useState<AggregatedRow | null>(null);
@@ -86,6 +91,16 @@ export default function AuftragParserPage() {
   }, [files, rules]);
 
   const visible = showHidden ? aggregated : aggregated.filter((g) => !g.hidden);
+
+  // Plain on-screen text of the rest of the material (everything not
+  // already shown as a numbered duschtasse/glass+door line above) - the
+  // CSV's table rows rendered as readable lines, so they can be copied
+  // and transcribed by eye without exporting/opening a file.
+  const restLines = useMemo(() => {
+    return visible
+      .filter((r) => categorizeRow(r, rules) === null)
+      .map((r) => `${r.name}${r.unit ? ` — ${r.unit}` : ""} — ${r.qty}`);
+  }, [visible, rules]);
   const hiddenCount = aggregated.length - aggregated.filter((g) => !g.hidden).length;
 
   const handleIgnore = async (row: AggregatedRow) => {
@@ -318,6 +333,23 @@ export default function AuftragParserPage() {
             </div>
             {loadingText.glasKariLines.length > 0 ? (
               <pre className="auftrag-parser-page__loading-text-pre">{loadingText.glasKariLines.join("\n")}</pre>
+            ) : (
+              <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>
+            )}
+          </Card>
+
+          <Card className="auftrag-parser-page__loading-text-block">
+            <div className="auftrag-parser-page__loading-text-head">
+              <h3>დანარჩენი მასალა</h3>
+              <Button
+                disabled={restLines.length === 0}
+                onClick={() => void navigator.clipboard.writeText(restLines.join("\n")).then(() => showToast("დაკოპირდა.", "ok"))}
+              >
+                კოპირება
+              </Button>
+            </div>
+            {restLines.length > 0 ? (
+              <pre className="auftrag-parser-page__loading-text-pre">{restLines.join("\n")}</pre>
             ) : (
               <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>
             )}

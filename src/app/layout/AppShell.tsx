@@ -7,6 +7,7 @@ const PRIMARY_NAV = [
   { to: "/", label: "მთავარი", icon: "🏠" },
   { to: "/jobs", label: "სამუშაოები", icon: "🧾" },
   { to: "/loading", label: "დატვირთვა", icon: "🚚" },
+  { to: "/loading/parse", label: "ამოკითხვა", icon: "📄" },
   { to: "/periods", label: "პერიოდები", icon: "👷" }
 ];
 
@@ -60,7 +61,7 @@ export function AppShell() {
           <NavLink
             key={item.to}
             to={item.to}
-            end={item.to === "/"}
+            end={item.to === "/" || item.to === "/loading"}
             className={({ isActive }) => `app-shell__nav-item${isActive ? " app-shell__nav-item--active" : ""}`}
           >
             <span aria-hidden="true">{item.icon}</span>

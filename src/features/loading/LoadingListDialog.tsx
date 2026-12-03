@@ -15,20 +15,11 @@ import { useFieldTemplates } from "@/features/templates/useFieldTemplates";
 import { TemplateFieldButton } from "@/features/templates/TemplateFieldButton";
 import { normalizeMapsLink } from "@/shared/lib/maps";
 import { getDefaultLoadingMapsLink, setDefaultLoadingMapsLink } from "@/shared/lib/loadingMapsLinkDefault";
+import { emptyLoadingDraftRow, useLoadingDialogDraftStore, type LoadingDraftRow } from "@/features/loading/useLoadingDialogDraftStore";
 import "./LoadingListDialog.css";
 
-interface Draft {
-  key: string; // client-side only, for React list keys
-  name: string;
-  note: string;
-  quantity: string;
-  doorInfo: string;
-  checked: boolean;
-}
-
-function emptyDraft(): Draft {
-  return { key: crypto.randomUUID(), name: "", note: "", quantity: "", doorInfo: "", checked: false };
-}
+type Draft = LoadingDraftRow;
+const emptyDraft = emptyLoadingDraftRow;
 
 /** A persistent label above the field (matches the existing "კარი" pattern) -
  * unlike a placeholder, this stays visible once the user has typed
@@ -80,12 +71,24 @@ export interface LoadingListDialogProps {
 export function LoadingListDialog({ open, onClose, list, onSaved }: LoadingListDialogProps) {
   const showToast = useToast();
   const [groups, setGroups] = useState<Group[]>([]);
-  const [groupId, setGroupId] = useState("");
-  const [title, setTitle] = useState("");
-  const [loadingDate, setLoadingDate] = useState("");
-  const [mapsLink, setMapsLink] = useState("");
-  const [specialNote, setSpecialNote] = useState("");
-  const [drafts, setDrafts] = useState<Record<LoadingCategory, Draft[]>>({ trays: [], glass: [], panels: [], extras: [] });
+  // Lifted into a module-level store (instead of local useState) so an
+  // in-progress draft survives navigating away to another route (e.g.
+  // "ამოკითხვა", to re-check a PDF measurement) and back, instead of
+  // resetting every time this component remounts.
+  const groupId = useLoadingDialogDraftStore((s) => s.groupId);
+  const setGroupId = useLoadingDialogDraftStore((s) => s.setGroupId);
+  const title = useLoadingDialogDraftStore((s) => s.title);
+  const setTitle = useLoadingDialogDraftStore((s) => s.setTitle);
+  const loadingDate = useLoadingDialogDraftStore((s) => s.loadingDate);
+  const setLoadingDate = useLoadingDialogDraftStore((s) => s.setLoadingDate);
+  const mapsLink = useLoadingDialogDraftStore((s) => s.mapsLink);
+  const setMapsLink = useLoadingDialogDraftStore((s) => s.setMapsLink);
+  const specialNote = useLoadingDialogDraftStore((s) => s.specialNote);
+  const setSpecialNote = useLoadingDialogDraftStore((s) => s.setSpecialNote);
+  const drafts = useLoadingDialogDraftStore((s) => s.drafts);
+  const setDrafts = useLoadingDialogDraftStore((s) => s.setDrafts);
+  const loadDraft = useLoadingDialogDraftStore((s) => s.load);
+  const clearDraft = useLoadingDialogDraftStore((s) => s.clear);
   const [saving, setSaving] = useState(false);
   const { templates: specialNoteTemplates } = useFieldTemplates("loadingSpecialNote");
   const { templates: panelNameTemplates } = useFieldTemplates("loadingPanelName");
@@ -94,20 +97,24 @@ export function LoadingListDialog({ open, onClose, list, onSaved }: LoadingListD
   useEffect(() => {
     if (!open) return;
     groupRepository.list({ includeArchived: true }).then(setGroups);
+    const key = list ? list.id : "new";
+    // Only (re)load when a genuinely different list was opened than the
+    // one this draft already belongs to - this is what lets an
+    // in-progress draft survive the dialog being closed, the route
+    // navigated away from and back, and the dialog reopened for the same
+    // (still-unsaved) list, without wiping what was already typed.
+    if (useLoadingDialogDraftStore.getState().loadedKey === key) return;
     if (!list) {
-      setGroupId("");
-      setTitle("");
-      setLoadingDate("");
-      setMapsLink(getDefaultLoadingMapsLink());
-      setSpecialNote("");
-      setDrafts({ trays: [], glass: [], panels: [], extras: [] });
+      loadDraft(key, {
+        groupId: "",
+        title: "",
+        loadingDate: "",
+        mapsLink: getDefaultLoadingMapsLink(),
+        specialNote: "",
+        drafts: { trays: [], glass: [], panels: [], extras: [] }
+      });
       return;
     }
-    setGroupId(list.groupId ?? "");
-    setTitle(list.title);
-    setLoadingDate(list.loadingDate ?? "");
-    setMapsLink(list.mapsLink);
-    setSpecialNote(list.specialNote);
     loadingRepository.listItems(list.id).then((items) => {
       const grouped: Record<LoadingCategory, Draft[]> = { trays: [], glass: [], panels: [], extras: [] };
       for (const item of items) {
@@ -123,9 +130,16 @@ export function LoadingListDialog({ open, onClose, list, onSaved }: LoadingListD
           });
         }
       }
-      setDrafts(grouped);
+      loadDraft(key, {
+        groupId: list.groupId ?? "",
+        title: list.title,
+        loadingDate: list.loadingDate ?? "",
+        mapsLink: list.mapsLink,
+        specialNote: list.specialNote,
+        drafts: grouped
+      });
     });
-  }, [open, list]);
+  }, [open, list, loadDraft]);
 
   const insertRowAt = (category: LoadingCategory, index: number) => {
     setDrafts((prev) => {
@@ -184,6 +198,7 @@ export function LoadingListDialog({ open, onClose, list, onSaved }: LoadingListD
         }
       }
       showToast(list ? "სია განახლდა." : "სია დაემატა.", "ok");
+      clearDraft();
       onSaved();
       onClose();
     } finally {

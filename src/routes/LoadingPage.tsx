@@ -93,12 +93,9 @@ export default function LoadingPage() {
         eyebrow="Plans"
         title="დატვირთვა"
         actions={
-          <>
-            <Button onClick={() => navigate("/loading/parse")}>ამოკითხვა</Button>
-            <Button variant="primary" onClick={() => setEditTarget(null)}>
-              + სია
-            </Button>
-          </>
+          <Button variant="primary" onClick={() => setEditTarget(null)}>
+            + სია
+          </Button>
         }
       />
 
