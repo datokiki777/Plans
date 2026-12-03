@@ -54,7 +54,7 @@ describe("parseAuftragBuffer", () => {
       kunde: "Korgel",
       sachbearbeiter: "Stefanie Fritz",
       vertriebler: "Marco Prölß",
-      kontakt: "Korgel / Gundelsheimer Straße 12 / 90449 Nürnberg / 0170 660 6425"
+      kontakt: "0170 660 6425"
     });
   });
 
@@ -94,7 +94,7 @@ describe("parseAuftragBuffer", () => {
       kunde: "Uwe Wichmann",
       sachbearbeiter: "Stefanie Fritz",
       vertriebler: "Frank Gottwald",
-      kontakt: "Uwe Wichmann / Mittelbreite 33 / 38446 Wolfsburg / 05363989018"
+      kontakt: "05363989018"
     });
   });
 });

@@ -16,11 +16,13 @@ export interface AuftragMeta {
   kunde: string;
   sachbearbeiter: string;
   vertriebler: string;
-  /** Best-effort raw text of the "Kunde" block's contact info - usually a
-   * phone number (sometimes two: landline/mobile) and/or an email, never
-   * under one consistent label in the source PDF, so it's captured as-is
-   * rather than split into separate fields. May repeat the customer's
-   * name/address, which the PDF itself prints twice side by side. */
+  /** Best-effort raw text of the "Kunde" block's phone number(s) - usually
+   * one, sometimes two (landline/mobile), never under one consistent label
+   * in the source PDF, so it's captured as-is rather than split into
+   * separate fields. The PDF repeats the customer's name/address here too
+   * (it prints the "Ansprechpartner" and "Kunde" columns side by side) and
+   * may include an email - both are filtered out, since `kunde`/`adresse`
+   * already cover the name/address and the email isn't needed. */
   kontakt: string;
 }
 

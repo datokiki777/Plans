@@ -158,18 +158,25 @@ function extractMeta(linesBeforeMaterial: PageLine[], fileName: string): Auftrag
   // Everything between the "Kunde" row (name + repeated address) and the
   // "Adresse" label below it is contact info in these PDFs - a phone
   // number, sometimes two (landline/mobile), and/or an email, never under
-  // one consistent label. Captured as-is (just deduping an exact repeat,
-  // which happens often since this area prints the "Ansprechpartner" and
-  // "Kunde" columns side by side) rather than trying to classify which
-  // bit is which - the name/address appearing again here too is fine,
-  // better than silently dropping a number that didn't match a guess.
+  // one consistent label. This area prints the "Ansprechpartner" and
+  // "Kunde" columns side by side, so the customer's name and address show
+  // up again here verbatim (sometimes as one combined line matching
+  // `kunde`/`adresse` exactly, sometimes split across several lines that
+  // together make up `adresse`) - those are dropped since `kunde`/`adresse`
+  // already cover them and repeating them added nothing. An email address
+  // is dropped too (not needed). What's left - expected to be phone
+  // numbers - is kept as-is rather than parsed further.
   const kontaktLines: string[] = [];
   if (kundeLineIndex >= 0) {
     for (let i = kundeLineIndex + 1; i < linesBeforeMaterial.length; i++) {
       const line = linesBeforeMaterial[i] as PageLine;
       if (line.items.some((it) => it.text === "Adresse")) break;
       const text = lineText(line).join(" ").trim();
-      if (text && kontaktLines[kontaktLines.length - 1] !== text) kontaktLines.push(text);
+      if (!text) continue;
+      if (text === kunde) continue; // same customer name, printed again in the adjacent column
+      if (adresse && adresse.includes(text)) continue; // part (or all) of the same address, printed again here
+      if (text.includes("@")) continue; // email - not needed
+      if (kontaktLines[kontaktLines.length - 1] !== text) kontaktLines.push(text);
     }
   }
 
