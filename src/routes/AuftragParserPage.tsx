@@ -11,7 +11,7 @@ import { parseAuftragPdf } from "@/features/auftrag-parser/parser";
 import { applyRules, aggregateRows, findMatchingRule } from "@/features/auftrag-parser/rules";
 import { buildLoadingCsv, downloadCsv } from "@/features/auftrag-parser/csv";
 import { categorizeRow, type AuftragCategory } from "@/features/auftrag-parser/categorize";
-import { buildLoadingTextLines } from "@/features/auftrag-parser/loadingText";
+import { buildClientLines, buildLoadingTextLines } from "@/features/auftrag-parser/loadingText";
 import type { AggregatedRow, FileParseResult } from "@/features/auftrag-parser/types";
 import { EditNameDialog } from "@/features/auftrag-parser/EditNameDialog";
 import { MergeDialog } from "@/features/auftrag-parser/MergeDialog";
@@ -93,9 +93,14 @@ export default function AuftragParserPage() {
     });
   };
 
+  const removeFile = (index: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const okFiles = useMemo(() => files.filter((f): f is Extract<FileParseResult, { status: "ok" }> => f.status === "ok").map((f) => f.parsed), [files]);
 
   const loadingText = useMemo(() => buildLoadingTextLines(okFiles, rules), [okFiles, rules]);
+  const clientLines = useMemo(() => buildClientLines(okFiles), [okFiles]);
 
   const aggregated = useMemo(() => {
     const byFile = files
@@ -235,6 +240,9 @@ export default function AuftragParserPage() {
                     ↓
                   </button>
                 </span>
+                <button type="button" className="auftrag-parser-page__file-remove" onClick={() => removeFile(i)} aria-label="წაშლა">
+                  ×
+                </button>
                 <span className="auftrag-parser-page__file-text">
                   {f.status === "ok" ? (
                     <>
@@ -268,6 +276,23 @@ export default function AuftragParserPage() {
 
       {tab === "result" && files.some((f) => f.status === "ok") && (
         <>
+          <Card className="auftrag-parser-page__loading-text-block">
+            <div className="auftrag-parser-page__loading-text-head">
+              <h3>კლიენტები</h3>
+              <Button
+                disabled={clientLines.length === 0}
+                onClick={() => void navigator.clipboard.writeText(clientLines.join("\n")).then(() => showToast("დაკოპირდა.", "ok"))}
+              >
+                კოპირება
+              </Button>
+            </div>
+            {clientLines.length > 0 ? (
+              <pre className="auftrag-parser-page__loading-text-pre">{clientLines.join("\n")}</pre>
+            ) : (
+              <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>
+            )}
+          </Card>
+
           <div className="auftrag-parser-page__controls">
             <label className="auftrag-parser-page__hidden-toggle">
               <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
@@ -322,6 +347,23 @@ export default function AuftragParserPage() {
           <p className="auftrag-parser-page__loading-text-hint">
             რიგი შეესაბამება ზემოთ ფაილების სიაში მოწყობილ თანმიმდევრობას - გამოიყენეთ ↑/↓ რიგის შესაცვლელად. ნომერი ყოველთვის შეესაბამება PDF-ის რიგით ნომერს, თუნდაც კონკრეტულ ფაილს ეს ნივთი არ ჰქონდეს.
           </p>
+
+          <Card className="auftrag-parser-page__loading-text-block">
+            <div className="auftrag-parser-page__loading-text-head">
+              <h3>კლიენტები</h3>
+              <Button
+                disabled={clientLines.length === 0}
+                onClick={() => void navigator.clipboard.writeText(clientLines.join("\n")).then(() => showToast("დაკოპირდა.", "ok"))}
+              >
+                კოპირება
+              </Button>
+            </div>
+            {clientLines.length > 0 ? (
+              <pre className="auftrag-parser-page__loading-text-pre">{clientLines.join("\n")}</pre>
+            ) : (
+              <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>
+            )}
+          </Card>
 
           <Card className="auftrag-parser-page__loading-text-block">
             <div className="auftrag-parser-page__loading-text-head">

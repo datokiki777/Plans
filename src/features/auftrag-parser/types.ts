@@ -16,6 +16,12 @@ export interface AuftragMeta {
   kunde: string;
   sachbearbeiter: string;
   vertriebler: string;
+  /** Best-effort raw text of the "Kunde" block's contact info - usually a
+   * phone number (sometimes two: landline/mobile) and/or an email, never
+   * under one consistent label in the source PDF, so it's captured as-is
+   * rather than split into separate fields. May repeat the customer's
+   * name/address, which the PDF itself prints twice side by side. */
+  kontakt: string;
 }
 
 export interface ParsedAuftrag {

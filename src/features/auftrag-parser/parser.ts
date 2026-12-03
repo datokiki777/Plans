@@ -128,6 +128,7 @@ function extractMeta(linesBeforeMaterial: PageLine[], fileName: string): Auftrag
   let kunde = "";
   let sachbearbeiter = "";
   let vertriebler = "";
+  let kundeLineIndex = -1;
 
   for (let i = 0; i < linesBeforeMaterial.length; i++) {
     const line = linesBeforeMaterial[i] as PageLine;
@@ -137,6 +138,7 @@ function extractMeta(linesBeforeMaterial: PageLine[], fileName: string): Auftrag
         adresse = lineText(next).join(" ").trim();
       } else if (item.text === "Kunde" && next) {
         kunde = lineText(next).join(" ").trim();
+        kundeLineIndex = i;
       } else if (item.text === "Sachbearbeiter:") {
         sachbearbeiter = line.items
           .filter((x) => x !== item)
@@ -153,7 +155,25 @@ function extractMeta(linesBeforeMaterial: PageLine[], fileName: string): Auftrag
     }
   }
 
-  return { fileName, adresse, kunde, sachbearbeiter, vertriebler };
+  // Everything between the "Kunde" row (name + repeated address) and the
+  // "Adresse" label below it is contact info in these PDFs - a phone
+  // number, sometimes two (landline/mobile), and/or an email, never under
+  // one consistent label. Captured as-is (just deduping an exact repeat,
+  // which happens often since this area prints the "Ansprechpartner" and
+  // "Kunde" columns side by side) rather than trying to classify which
+  // bit is which - the name/address appearing again here too is fine,
+  // better than silently dropping a number that didn't match a guess.
+  const kontaktLines: string[] = [];
+  if (kundeLineIndex >= 0) {
+    for (let i = kundeLineIndex + 1; i < linesBeforeMaterial.length; i++) {
+      const line = linesBeforeMaterial[i] as PageLine;
+      if (line.items.some((it) => it.text === "Adresse")) break;
+      const text = lineText(line).join(" ").trim();
+      if (text && kontaktLines[kontaktLines.length - 1] !== text) kontaktLines.push(text);
+    }
+  }
+
+  return { fileName, adresse, kunde, sachbearbeiter, vertriebler, kontakt: kontaktLines.join(" / ") };
 }
 
 function parseNumber(raw: string): number {

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { AuftragRow, ParsedAuftrag } from "./types";
-import { buildLoadingTextLines } from "./loadingText";
+import type { AuftragMeta, AuftragRow, ParsedAuftrag } from "./types";
+import { buildClientLines, buildLoadingTextLines } from "./loadingText";
 
 function row(partial: Partial<AuftragRow>): AuftragRow {
   return { nr: 1, id: "", name: "", unit: "", qty: 0, ...partial };
 }
 
-function file(fileName: string, rows: AuftragRow[]): ParsedAuftrag {
-  return { meta: { fileName, adresse: "", kunde: "", sachbearbeiter: "", vertriebler: "" }, rows };
+function file(fileName: string, rows: AuftragRow[], meta: Partial<AuftragMeta> = {}): ParsedAuftrag {
+  return { meta: { fileName, adresse: "", kunde: "", sachbearbeiter: "", vertriebler: "", kontakt: "", ...meta }, rows };
 }
 
 describe("buildLoadingTextLines", () => {
@@ -49,5 +49,23 @@ describe("buildLoadingTextLines", () => {
     const files = [file("a.pdf", [row({ name: "Duschtasse 170x76 cm" })]), file("b.pdf", [row({ name: "irrelevant material" })])];
     const { duschtasseLines } = buildLoadingTextLines(files, []);
     expect(duschtasseLines).toEqual(["1. 170×76 სმ.", "2."]);
+  });
+});
+
+describe("buildClientLines", () => {
+  it("numbers each job by its position, combining name/address/contact with an em dash", () => {
+    const files = [
+      file("a.pdf", [], { kunde: "Uwe Wichmann", adresse: "Mittelbreite 33 38446 Wolfsburg", kontakt: "05363989018" }),
+      file("b.pdf", [], { kunde: "Korgel", adresse: "Gundelsheimer Straße 12 90449 Nürnberg", kontakt: "0170 660 6425" })
+    ];
+    expect(buildClientLines(files)).toEqual([
+      "1. Uwe Wichmann — Mittelbreite 33 38446 Wolfsburg — 05363989018",
+      "2. Korgel — Gundelsheimer Straße 12 90449 Nürnberg — 0170 660 6425"
+    ]);
+  });
+
+  it("drops whichever part is blank rather than leaving a stray dash, and keeps the number even with nothing at all", () => {
+    const files = [file("a.pdf", [], { kunde: "Korgel" }), file("b.pdf", [])];
+    expect(buildClientLines(files)).toEqual(["1. Korgel", "2."]);
   });
 });
