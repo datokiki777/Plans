@@ -43,7 +43,7 @@ export function buildLoadingTextLines(files: ParsedAuftrag[], rules: ParserRule[
       const label = doorTypeLabel(kariRows.map((r) => r.name).join(" "));
       const dims = kariRows.map((r) => extractDimension(r.name)).join(" / ");
       const ids = kariRows.map((r) => r.id).join(" / ");
-      kariPart = `კარი: ${label} ${dims}სმ. ${ids}`;
+      kariPart = `კარი: ${label ? `${label} ` : ""}${dims}სმ. ${ids}`;
     }
 
     const combined = glasPart && kariPart ? `${glasPart} — ${kariPart}` : glasPart || kariPart;

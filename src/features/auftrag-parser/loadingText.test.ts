@@ -20,13 +20,13 @@ describe("buildLoadingTextLines", () => {
   it("combines a single glass with its door on one line, separated by an em dash", () => {
     const files = [file("a.pdf", [row({ id: "SPPK70", name: "Festglas / Seitenwand 70 cm" }), row({ id: "W30JE-195-6", name: "Schwenkelement 30 cm für Festglas / Seitenwand neu" })])];
     const { glasKariLines } = buildLoadingTextLines(files, []);
-    expect(glasKariLines).toEqual(["1. შუშა 70სმ. SPPK70 — კარი: კარი 30სმ. W30JE-195-6"]);
+    expect(glasKariLines).toEqual(["1. შუშა 70სმ. SPPK70 — კარი: 30სმ. W30JE-195-6"]);
   });
 
   it("labels a Doppelflügeltür as a western door", () => {
     const files = [file("a.pdf", [row({ id: "SPPK80", name: "Festglas / Seitenwand 80 cm" }), row({ id: "PK2-10-95", name: "Doppelflügeltür 100 cm" })])];
     const { glasKariLines } = buildLoadingTextLines(files, []);
-    expect(glasKariLines).toEqual(["1. შუშა 80სმ. SPPK80 — კარი: ვესტერნი კარი 100სმ. PK2-10-95"]);
+    expect(glasKariLines).toEqual(["1. შუშა 80სმ. SPPK80 — კარი: ვესტერნი 100სმ. PK2-10-95"]);
   });
 
   it("combines two glass panes into one line without a door", () => {
@@ -42,7 +42,7 @@ describe("buildLoadingTextLines", () => {
       file("c.pdf", [row({ id: "W40JE-195-6", name: "Schwenkelement 40 cm für Festglas / Seitenwand neu" })]) // job 3: door only
     ];
     const { glasKariLines } = buildLoadingTextLines(files, []);
-    expect(glasKariLines).toEqual(["1. შუშა 70სმ. SPPK70", "2.", "3. კარი: კარი 40სმ. W40JE-195-6"]);
+    expect(glasKariLines).toEqual(["1. შუშა 70სმ. SPPK70", "2.", "3. კარი: 40სმ. W40JE-195-6"]);
   });
 
   it("keeps a job's duschtasse line number even when that job has none", () => {

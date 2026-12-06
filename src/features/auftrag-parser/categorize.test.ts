@@ -85,10 +85,10 @@ describe("extractDimension", () => {
 
 describe("doorTypeLabel", () => {
   it("labels a Doppelflügeltür as a western door", () => {
-    expect(doorTypeLabel("Doppelflügeltür 100 cm")).toBe("ვესტერნი კარი");
+    expect(doorTypeLabel("Doppelflügeltür 100 cm")).toBe("ვესტერნი");
   });
 
-  it("labels anything else as a plain door", () => {
-    expect(doorTypeLabel("Schwenkelement 30 cm für Festglas / Seitenwand neu")).toBe("კარი");
+  it("gives a plain door no extra word (the heading already says it)", () => {
+    expect(doorTypeLabel("Schwenkelement 30 cm für Festglas / Seitenwand neu")).toBe("");
   });
 });

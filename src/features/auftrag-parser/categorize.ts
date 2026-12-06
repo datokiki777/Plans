@@ -54,10 +54,12 @@ export function extractDimension(name: string): string {
   return match[1].replace(/\s*x\s*/i, "×");
 }
 
-/** The Georgian door-type word to prefix a "kari" item's dimension with -
- * the one piece of this format that isn't derivable from the PDF text
- * itself, so new door names fall back to a generic "კარი" rather than
- * guessing a wrong label. */
+/** The Georgian door-type word to put between the "კარი:" heading and a
+ * "kari" item's dimension - the one piece of this format that isn't
+ * derivable from the PDF text itself. A plain door has no extra word
+ * ("" - the heading already says კარი, so repeating it read as
+ * "კარი: კარი 40სმ."), and a new/unknown door name falls back to that
+ * rather than guessing a wrong label. */
 export function doorTypeLabel(name: string): string {
-  return /doppelflügeltür/i.test(name) ? "ვესტერნი კარი" : "კარი";
+  return /doppelflügeltür/i.test(name) ? "ვესტერნი" : "";
 }
