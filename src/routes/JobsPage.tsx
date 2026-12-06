@@ -51,7 +51,15 @@ export default function JobsPage() {
   const groupsById = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
   const [periods, setPeriods] = useState<GroupPeriod[]>([]);
   const [periodId, setPeriodId] = useState("");
-  const periodsForSelectedGroup = useMemo(() => periods.filter((p) => p.groupId === groupId), [periods, groupId]);
+  // Newest period first, oldest last (ISO "YYYY-MM-DD" strings sort correctly
+  // as text; the end date breaks a tie between periods starting the same day).
+  const periodsForSelectedGroup = useMemo(
+    () =>
+      periods
+        .filter((p) => p.groupId === groupId)
+        .sort((a, b) => b.startDate.localeCompare(a.startDate) || b.endDate.localeCompare(a.endDate)),
+    [periods, groupId]
+  );
   const selectedPeriod = periodsForSelectedGroup.find((p) => p.id === periodId);
   const [groupHighlightDates, setGroupHighlightDates] = useState<Map<string, string>>(new Map());
   // Lifted into a module-level store (instead of local useState) so the
