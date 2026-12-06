@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useNavigationType } from "react-router-dom";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { SearchInput } from "@/shared/ui/SearchInput";
 import { EmptyState } from "@/shared/ui/EmptyState";
@@ -60,6 +60,23 @@ export default function JobsPage() {
   const formOpen = useJobFormDraftStore((s) => s.isNewJobOpen);
   const openNewJob = useJobFormDraftStore((s) => s.openNewJob);
   const closeNewJob = useJobFormDraftStore((s) => s.closeNewJob);
+  // The edit dialog lives on a job's DETAIL page (/jobs/:id), but the
+  // bottom nav's "სამუშაოები" tab always goes to this list - so coming back
+  // from another screen (e.g. "ამოკითხვა") while an edit was in progress
+  // would land here with the dialog nowhere in sight. Send the user back to
+  // that job's page instead, where the dialog reopens itself.
+  const navigate = useNavigate();
+  const navigationType = useNavigationType();
+  const editingJobId = useJobFormDraftStore((s) => s.editingJobId);
+  const closeEditJob = useJobFormDraftStore((s) => s.closeEditJob);
+  useEffect(() => {
+    if (!editingJobId) return;
+    // Arriving via the back button/gesture (POP) means the user is
+    // deliberately leaving the job page - honour it (and drop the edit)
+    // rather than bouncing them straight back in.
+    if (navigationType === "POP") closeEditJob();
+    else navigate(`/jobs/${editingJobId}`, { replace: true });
+  }, [editingJobId, navigationType, navigate, closeEditJob]);
   const [allLoadingLists, setAllLoadingLists] = useState<LoadingList[]>([]);
   const { jobs: jobsBeforePeriodFilter, reload } = useJobs({ tab, groupId: groupId || undefined, query });
   // The period picker is a further, purely date-based narrowing on top of
