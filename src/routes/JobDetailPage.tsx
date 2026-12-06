@@ -13,6 +13,7 @@ import type { Group } from "@/entities/group";
 import { formatDateOnly } from "@/shared/lib/date";
 import { normalizeMapsLink } from "@/shared/lib/maps";
 import { JobForm } from "@/features/jobs/JobForm";
+import { useJobFormDraftStore } from "@/features/jobs/useJobFormDraftStore";
 import { JobShareCard } from "@/features/jobs/JobShareCard";
 import { useJobShare } from "@/features/jobs/useJobShare";
 import { ShareIconButton } from "@/shared/ui/ShareIconButton";
@@ -83,7 +84,11 @@ function JobDetailContent({ job, group, onReload }: { job: Job; group: Group | n
   const navigate = useNavigate();
   const showToast = useToast();
   const confirm = useConfirm();
-  const [editOpen, setEditOpen] = useState(false);
+  // Lives in a store (not local state) so the edit dialog is still open
+  // after navigating away (e.g. to "ამოკითხვა") and back.
+  const editOpen = useJobFormDraftStore((s) => s.editingJobId === job.id);
+  const openEditJob = useJobFormDraftStore((s) => s.openEditJob);
+  const closeEditJob = useJobFormDraftStore((s) => s.closeEditJob);
   const { cardRef, activeJob, activeCorrections, sharing, share } = useJobShare();
   const [pendingCorrections, setPendingCorrections] = useState(0);
   const [mapsLink, setMapsLink] = useState("");
@@ -147,7 +152,7 @@ function JobDetailContent({ job, group, onReload }: { job: Job; group: Group | n
         <Button onClick={() => navigate(`/jobs/${job.id}/corrections`)}>
           გამოსასწორებელი{pendingCorrections > 0 ? ` (${pendingCorrections})` : ""}
         </Button>
-        <Button onClick={() => setEditOpen(true)}>რედაქტ.</Button>
+        <Button onClick={() => openEditJob(job.id)}>რედაქტ.</Button>
         <Button variant="danger" onClick={() => void handleDelete()}>
           წაშლა
         </Button>
@@ -198,7 +203,7 @@ function JobDetailContent({ job, group, onReload }: { job: Job; group: Group | n
         <DetailRow label="სამუშაო შენიშვნები" value={job.workNotes} />
       </Card>
 
-      <JobForm open={editOpen} onClose={() => setEditOpen(false)} job={job} onSaved={onReload} />
+      <JobForm open={editOpen} onClose={() => closeEditJob()} job={job} onSaved={onReload} />
 
       {/* Offscreen - only used as html2canvas's rasterization source when sharing. */}
       <JobShareCard ref={cardRef} job={activeJob} corrections={activeCorrections} />

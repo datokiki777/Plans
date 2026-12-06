@@ -24,6 +24,13 @@ interface JobFormDraftState {
   isNewJobOpen: boolean;
   openNewJob: () => void;
   closeNewJob: () => void;
+  /** Same idea for editing an EXISTING job from its detail page: the id of
+   * the job whose "რედაქტ." dialog is currently open (null = none). Keyed
+   * by id so returning to a different job's page doesn't pop open some
+   * other job's dialog. */
+  editingJobId: string | null;
+  openEditJob: (jobId: string) => void;
+  closeEditJob: () => void;
   /** The dialog body's scroll position, persisted the same way as the
    * field values - so navigating away (e.g. to "ამოკითხვა") and back
    * resumes at the same spot instead of jumping back to the top. */
@@ -40,6 +47,9 @@ export const useJobFormDraftStore = create<JobFormDraftState>()((set) => ({
   isNewJobOpen: false,
   openNewJob: () => set({ isNewJobOpen: true }),
   closeNewJob: () => set({ isNewJobOpen: false }),
+  editingJobId: null,
+  openEditJob: (jobId) => set({ editingJobId: jobId }),
+  closeEditJob: () => set({ editingJobId: null }),
   scrollTop: 0,
   setScrollTop: (value) => set({ scrollTop: value })
 }));
