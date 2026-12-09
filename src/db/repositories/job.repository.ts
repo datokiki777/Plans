@@ -77,11 +77,13 @@ export class LocalJobRepository implements JobRepository {
       collection = this.db.jobs.toCollection();
     }
 
-    if (offset) collection = collection.offset(offset);
-    if (limit) collection = collection.limit(limit);
-
-    const results = await collection.toArray();
-    return results.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    // Sort FIRST, then page. Applying offset/limit inside Dexie would cut the
+    // result in primary-key order (random UUIDs) before the newest-first sort,
+    // so "latest 5" / "latest 300" returned an arbitrary subset once there
+    // were more jobs than the limit.
+    const sorted = (await collection.toArray()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const end = limit ? offset + limit : undefined;
+    return sorted.slice(offset, end);
   }
 
   async search(query: string, opts: { limit?: number } = {}): Promise<Job[]> {

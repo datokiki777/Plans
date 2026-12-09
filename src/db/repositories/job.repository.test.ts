@@ -152,6 +152,21 @@ describe("LocalJobRepository", () => {
     expect(result.map((j) => j.id)).toEqual([j2.id, j1.id]);
   });
 
+  it("list() applies limit/offset AFTER the newest-first sort (not in random primary-key order)", async () => {
+    const client = await clients.create({ fullName: "კლიენტი", address: "", phone: "", googleMapsLink: "", notes: "" });
+    const created: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      const j = await jobs.create(blankJobInput({ clientId: client.id, clientSnapshot: { fullName: `x${i}`, address: "", phone: "" } }));
+      created.push(j.id);
+      await new Promise((r) => setTimeout(r, 3));
+    }
+    const newestFirst = [...created].reverse();
+
+    expect((await jobs.list({ limit: 5 })).map((j) => j.id)).toEqual(newestFirst.slice(0, 5));
+    expect((await jobs.list({ limit: 3, offset: 4 })).map((j) => j.id)).toEqual(newestFirst.slice(4, 7));
+    expect((await jobs.list({ offset: 10 })).map((j) => j.id)).toEqual(newestFirst.slice(10));
+  });
+
   it("list() filters by status and by group using indexed queries", async () => {
     const client = await clients.create({ fullName: "კლიენტი", address: "", phone: "", googleMapsLink: "", notes: "" });
     const groupA = await groups.create({ name: "A" });
