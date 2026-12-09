@@ -1,7 +1,5 @@
 import { Suspense } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useToast } from "@/shared/ui/Toast";
-import { isStandalone, useDoubleBackToExit } from "@/shared/lib/backNav";
 import { isOnSection } from "./navigation";
 import "./AppShell.css";
 
@@ -23,9 +21,6 @@ const TOP_NAV = [
 export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
-  const showToast = useToast();
-  // Installed app only: Back on the first screen shows a hint; a second Back within 2 s leaves.
-  useDoubleBackToExit(isStandalone(), () => showToast("გასასვლელად კიდევ ერთხელ დააჭირე „უკან“"));
 
   return (
     <div className="app-shell">
