@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useBackToClose } from "@/shared/lib/backNav";
 import "./Dialog.css";
 
 export interface DialogProps {
@@ -32,6 +33,8 @@ export interface DialogProps {
  */
 export function Dialog({ open, onClose, title, children, footer, scrollTop, onScroll }: DialogProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
+  // Android Back closes the dialog instead of leaving the screen.
+  useBackToClose(open, onClose);
 
   useEffect(() => {
     if (!open) return;
