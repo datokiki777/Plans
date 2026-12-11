@@ -1,6 +1,7 @@
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { isOnSection } from "./navigation";
+import { StaleJobsPrompt } from "@/features/jobs/StaleJobsPrompt";
 import "./AppShell.css";
 
 const PRIMARY_NAV = [
@@ -21,6 +22,9 @@ const TOP_NAV = [
 export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
+  // Bumped after the stale-jobs prompt archives something, so the open page
+  // remounts and reloads instead of showing the now-archived jobs.
+  const [reloadKey, setReloadKey] = useState(0);
 
   return (
     <div className="app-shell">
@@ -51,10 +55,12 @@ export function AppShell() {
       </header>
 
       <main className="app-shell__content">
-        <Suspense fallback={<div className="app-shell__loading">იტვირთება…</div>}>
+        <Suspense key={reloadKey} fallback={<div className="app-shell__loading">იტვირთება…</div>}>
           <Outlet />
         </Suspense>
       </main>
+
+      <StaleJobsPrompt onArchived={() => setReloadKey((k) => k + 1)} />
 
       <nav className="app-shell__bottom-nav" aria-label="მთავარი ნავიგაცია">
         {PRIMARY_NAV.map((item) => (

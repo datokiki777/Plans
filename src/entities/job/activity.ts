@@ -97,3 +97,20 @@ export function isJobRowHighlighted(
   if (referenceDate === undefined) return false;
   return isJobActiveToday(job, referenceDate);
 }
+
+/** Last scheduled day of a job ([jobDate, jobDate + duration - 1]); null when
+ * the job has no date. A missing/zero duration counts as a single day. */
+export function jobLastDay(job: Pick<Job, "jobDate" | "jobDurationDays">): string | null {
+  if (!job.jobDate) return null;
+  const days = job.jobDurationDays && job.jobDurationDays > 0 ? job.jobDurationDays : 1;
+  return addDays(job.jobDate, days - 1);
+}
+
+/** True when a not-yet-archived job's whole scheduled period is over (its
+ * last day is before today) - the app offers to archive these. Undated jobs
+ * are never "expired" (nothing says they ended). */
+export function isJobExpired(job: Pick<Job, "jobDate" | "jobDurationDays"> & { status: JobStatus }, today: string): boolean {
+  if (job.status === "archived") return false;
+  const lastDay = jobLastDay(job);
+  return lastDay !== null && lastDay < today;
+}

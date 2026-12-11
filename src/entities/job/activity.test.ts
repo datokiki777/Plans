@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isJobActiveToday, findHighlightDate, isJobHighlighted, computeGroupHighlightDates, isJobRowHighlighted, isJobUpcomingOrOngoing } from "./activity";
+import { isJobActiveToday, findHighlightDate, isJobHighlighted, computeGroupHighlightDates, isJobRowHighlighted, isJobUpcomingOrOngoing, isJobExpired, jobLastDay } from "./activity";
 
 describe("isJobActiveToday", () => {
   it("is false when there's no jobDate", () => {
@@ -149,5 +149,26 @@ describe("isJobUpcomingOrOngoing - the exact reported bug (Dashboard missing a c
 
   it("is false when there's no date at all", () => {
     expect(isJobUpcomingOrOngoing({ jobDate: null, jobDurationDays: 1 }, "2026-08-28")).toBe(false);
+  });
+});
+
+describe("isJobExpired / jobLastDay", () => {
+  it("single-day job is expired the day after, not on its own day", () => {
+    const job = { jobDate: "2026-12-09", jobDurationDays: 1, status: "active" as const };
+    expect(isJobExpired(job, "2026-12-09")).toBe(false);
+    expect(isJobExpired(job, "2026-12-10")).toBe(true);
+  });
+
+  it("multi-day job stays until its last day has passed", () => {
+    const job = { jobDate: "2026-12-09", jobDurationDays: 3, status: "planned" as const };
+    expect(jobLastDay(job)).toBe("2026-12-11");
+    expect(isJobExpired(job, "2026-12-11")).toBe(false);
+    expect(isJobExpired(job, "2026-12-12")).toBe(true);
+  });
+
+  it("missing duration counts as one day; undated and archived jobs are never expired", () => {
+    expect(isJobExpired({ jobDate: "2026-12-01", jobDurationDays: null, status: "completed" }, "2026-12-02")).toBe(true);
+    expect(isJobExpired({ jobDate: null, jobDurationDays: 2, status: "active" }, "2026-12-30")).toBe(false);
+    expect(isJobExpired({ jobDate: "2026-12-01", jobDurationDays: 1, status: "archived" }, "2026-12-30")).toBe(false);
   });
 });

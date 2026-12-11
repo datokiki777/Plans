@@ -1,0 +1,1 @@
+import{n as e}from"./PageHeader-B9W7w6HA.js";import{n as t}from"./group-D4V2hfBB.js";var n=e();function r({group:e,periodOverride:r,className:i,longClassName:a}){let o=t(e,r);return(0,n.jsx)(`span`,{className:o.length>18?`${i} ${a}`:i,children:o})}export{r as t};
