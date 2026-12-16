@@ -15,7 +15,6 @@ const PRIMARY_NAV = [
 const TOP_NAV = [
   { to: "/groups", label: "ჯგუფები" },
   { to: "/templates", label: "შაბლონები" },
-  { to: "/corrections", label: "გამოსასწორებლები", icon: "🔧" },
   { to: "/settings", label: "პარამეტრები" }
 ];
 
@@ -48,7 +47,7 @@ export function AppShell() {
                 }
               }}
             >
-              {"icon" in item ? <span aria-hidden="true">{item.icon}</span> : item.label}
+              {item.label}
             </NavLink>
           );
         })}

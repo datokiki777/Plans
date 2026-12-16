@@ -7,7 +7,7 @@ import { StatusToggle } from "@/shared/ui/StatusToggle";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { useToast } from "@/shared/ui/Toast";
 import { useConfirm } from "@/shared/ui/ConfirmDialog";
-import { jobRepository, groupRepository, correctionRepository, clientRepository } from "@/db/repositories";
+import { jobRepository, groupRepository, clientRepository } from "@/db/repositories";
 import type { Job } from "@/entities/job";
 import type { Group } from "@/entities/group";
 import { formatDateOnly } from "@/shared/lib/date";
@@ -90,16 +90,12 @@ function JobDetailContent({ job, group, onReload }: { job: Job; group: Group | n
   const openEditJob = useJobFormDraftStore((s) => s.openEditJob);
   const closeEditJob = useJobFormDraftStore((s) => s.closeEditJob);
   const { cardRef, activeJob, activeCorrections, sharing, share } = useJobShare();
-  const [pendingCorrections, setPendingCorrections] = useState(0);
   const [mapsLink, setMapsLink] = useState("");
 
   useEffect(() => {
     clientRepository.getById(job.clientId).then((client) => setMapsLink(client?.googleMapsLink ?? ""));
   }, [job.clientId]);
 
-  useEffect(() => {
-    correctionRepository.listByJob(job.id).then((list) => setPendingCorrections(list.filter((c) => c.status === "pending").length));
-  }, [job.id]);
 
   const handleToggleStatus = async () => {
     if (job.status === "archived") {
@@ -142,20 +138,21 @@ function JobDetailContent({ job, group, onReload }: { job: Job; group: Group | n
       <PageHeader eyebrow="Plans" title={job.clientSnapshot.fullName || "უსახელო სამუშაო"} />
 
       <Card className="job-detail__status-card">
-        <StatusToggle
-          active={job.status !== "archived"}
-          activeLabel="აქტიური"
-          inactiveLabel="დაარქივებული"
-          onToggle={() => void handleToggleStatus()}
-        />
-        <ShareIconButton onClick={() => void handleShare()} disabled={sharing} />
-        <Button onClick={() => navigate(`/jobs/${job.id}/corrections`)}>
-          გამოსასწორებელი{pendingCorrections > 0 ? ` (${pendingCorrections})` : ""}
-        </Button>
-        <Button onClick={() => openEditJob(job.id)}>რედაქტ.</Button>
-        <Button variant="danger" onClick={() => void handleDelete()}>
-          წაშლა
-        </Button>
+        <div className="job-detail__action-row">
+          <StatusToggle
+            active={job.status !== "archived"}
+            activeLabel="აქტიური"
+            inactiveLabel="დაარქივებული"
+            onToggle={() => void handleToggleStatus()}
+          />
+          <ShareIconButton onClick={() => void handleShare()} disabled={sharing} />
+        </div>
+        <div className="job-detail__action-row">
+          <Button onClick={() => openEditJob(job.id)}>რედაქტ.</Button>
+          <Button variant="danger" onClick={() => void handleDelete()}>
+            წაშლა
+          </Button>
+        </div>
       </Card>
 
       <Card className="job-detail__section">

@@ -1,9 +1,28 @@
 .job-detail__status-card {
   margin-bottom: var(--space-3);
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--space-2);
+}
+
+/* Two tidy horizontal rows: [status | share] and [edit | delete]. */
+.job-detail__action-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.job-detail__action-row > .ui-button,
+.job-detail__action-row > .status-toggle {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.job-detail__action-row > .share-icon-button {
+  width: auto;
+  height: auto;
+  min-height: var(--tap-min);
+  aspect-ratio: 1;
 }
 
 .job-detail__status-card .ui-button {
