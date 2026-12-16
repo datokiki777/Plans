@@ -8,8 +8,6 @@ import type { LoadingItem } from "@/entities/loading-item";
 import type { Worker } from "@/entities/worker";
 import type { Stay } from "@/entities/stay";
 import type { GroupPeriod } from "@/entities/group-period";
-import type { Correction } from "@/entities/correction";
-import type { CorrectionFile } from "@/entities/correction-file";
 import type { MigrationRecord } from "@/entities/migration-record";
 import type { ParserRule } from "@/entities/parser-rule";
 
@@ -33,8 +31,6 @@ export class AppDatabase extends Dexie {
   workers!: EntityTable<Worker, "id">;
   stays!: EntityTable<Stay, "id">;
   groupPeriods!: EntityTable<GroupPeriod, "id">;
-  corrections!: EntityTable<Correction, "id">;
-  correctionFiles!: EntityTable<CorrectionFile, "id">;
   migrationRecords!: EntityTable<MigrationRecord, "id">;
   parserRules!: EntityTable<ParserRule, "id">;
 
@@ -233,6 +229,28 @@ export class AppDatabase extends Dexie {
       groupPeriods: "id, groupId, [groupId+startDate]",
       corrections: "id, jobId, status",
       correctionFiles: "id, correctionId",
+      migrationRecords: "id, sourceExportId",
+      parserRules: "id, kind"
+    });
+
+    // Version 11: the corrections feature ("გამოსასწორებელი") was removed
+    // from the app, so its two tables are dropped (`null` is Dexie's way of
+    // deleting a table). Every other table is repeated unchanged, same style
+    // as the versions above. Versions 9 and 10 above still declare these
+    // tables on purpose - old schema versions must stay as they were so
+    // Dexie can upgrade a phone that is still on an old version.
+    this.version(11).stores({
+      clients: "id, fullName, archivedAt",
+      jobs: "id, clientId, groupId, status, jobDate, [groupId+status]",
+      groups: "id, name, archivedAt",
+      fieldTemplates: "id, fieldKey, [fieldKey+sortOrder]",
+      loadingLists: "id, archivedAt",
+      loadingItems: "id, loadingListId, [loadingListId+category]",
+      workers: "id, archivedAt",
+      stays: "id, workerId, [workerId+entryDate]",
+      groupPeriods: "id, groupId, [groupId+startDate]",
+      corrections: null,
+      correctionFiles: null,
       migrationRecords: "id, sourceExportId",
       parserRules: "id, kind"
     });

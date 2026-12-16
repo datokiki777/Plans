@@ -18,18 +18,16 @@ describe("AppDatabase", () => {
     expect(V2_DB_NAME).not.toBe("shower-plan-assistant");
   });
 
-  it("opens successfully at the current schema version with all ten tables", async () => {
+  it("opens successfully at the current schema version with all current tables", async () => {
     const testDb = new AppDatabase(`test-${crypto.randomUUID()}`);
     openDatabases.push(testDb);
 
     await testDb.open();
 
-    expect(testDb.verno).toBe(10);
+    expect(testDb.verno).toBe(11);
     expect(testDb.tables.map((t) => t.name).sort()).toEqual(
       [
         "clients",
-        "correctionFiles",
-        "corrections",
         "fieldTemplates",
         "groupPeriods",
         "groups",
@@ -96,7 +94,7 @@ describe("AppDatabase", () => {
     openDatabases.push(upgraded);
     await upgraded.open();
 
-    expect(upgraded.verno).toBe(10);
+    expect(upgraded.verno).toBe(11);
     const migratedJob = await upgraded.jobs.get("legacy-job-1");
     expect(migratedJob?.statusBeforeArchive).toBeNull();
     expect(migratedJob?.status).toBe("archived"); // untouched by the migration itself
@@ -328,11 +326,11 @@ describe("AppDatabase", () => {
     expect(migratedList?.loadingDate).toBe("2026-09-05"); // untouched by the migration itself
   });
 
-  it("migrates an existing pre-version-9 database: the new corrections/correctionFiles tables exist and are usable", async () => {
-    const dbName = `test-migration-v9-${crypto.randomUUID()}`;
+  it("migrates a version-10 database that still has the removed corrections tables: they are dropped, all other data is kept", async () => {
+    const dbName = `test-migration-v11-${crypto.randomUUID()}`;
 
     const legacyDb = new Dexie(dbName);
-    legacyDb.version(8).stores({
+    legacyDb.version(10).stores({
       clients: "id, fullName, archivedAt",
       jobs: "id, clientId, groupId, status, jobDate, [groupId+status]",
       groups: "id, name, archivedAt",
@@ -342,7 +340,10 @@ describe("AppDatabase", () => {
       workers: "id, archivedAt",
       stays: "id, workerId, [workerId+entryDate]",
       groupPeriods: "id, groupId, [groupId+startDate]",
-      migrationRecords: "id, sourceExportId"
+      corrections: "id, jobId, status",
+      correctionFiles: "id, correctionId",
+      migrationRecords: "id, sourceExportId",
+      parserRules: "id, kind"
     });
     await legacyDb.open();
     await legacyDb.table("jobs").add({
@@ -353,34 +354,21 @@ describe("AppDatabase", () => {
       createdAt: "2026-01-01T00:00:00.000Z",
       updatedAt: "2026-01-01T00:00:00.000Z"
     });
+    await legacyDb.table("corrections").add({ id: "correction-1", jobId: "job-legacy", status: "pending" });
+    await legacyDb.table("parserRules").add({ id: "rule-1", kind: "ignore" });
     legacyDb.close();
 
     const upgraded = new AppDatabase(dbName);
     openDatabases.push(upgraded);
     await upgraded.open();
 
-    // The tables didn't exist before - nothing to backfill, just confirm
-    // they're there and usable after the upgrade.
-    await upgraded.corrections.add({
-      id: "correction-1",
-      jobId: "job-legacy",
-      status: "pending",
-      comment: "კუთხე არ ზის",
-      resolvedDate: null,
-      createdAt: "2026-01-01T00:00:00.000Z",
-      updatedAt: "2026-01-01T00:00:00.000Z"
-    });
-    await upgraded.correctionFiles.add({
-      id: "file-1",
-      correctionId: "correction-1",
-      fileType: "image",
-      fileName: "photo.jpg",
-      blob: new Blob(["fake-image-bytes"], { type: "image/jpeg" }),
-      createdAt: "2026-01-01T00:00:00.000Z"
-    });
-
-    expect(await upgraded.corrections.where("jobId").equals("job-legacy").count()).toBe(1);
-    expect(await upgraded.correctionFiles.where("correctionId").equals("correction-1").count()).toBe(1);
+    expect(upgraded.verno).toBe(11);
+    const names = upgraded.tables.map((t) => t.name);
+    expect(names).not.toContain("corrections");
+    expect(names).not.toContain("correctionFiles");
+    // Nothing else was touched.
+    expect((await upgraded.jobs.get("job-legacy"))?.status).toBe("active");
+    expect(await upgraded.parserRules.count()).toBe(1);
   });
 
   it("migrates an existing pre-version-10 database: the new parserRules table exists and is usable", async () => {
@@ -408,7 +396,7 @@ describe("AppDatabase", () => {
     openDatabases.push(upgraded);
     await upgraded.open();
 
-    expect(upgraded.verno).toBe(10);
+    expect(upgraded.verno).toBe(11);
     await upgraded.parserRules.add({
       id: "rule-1",
       kind: "ignore",

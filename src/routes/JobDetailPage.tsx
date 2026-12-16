@@ -89,7 +89,7 @@ function JobDetailContent({ job, group, onReload }: { job: Job; group: Group | n
   const editOpen = useJobFormDraftStore((s) => s.editingJobId === job.id);
   const openEditJob = useJobFormDraftStore((s) => s.openEditJob);
   const closeEditJob = useJobFormDraftStore((s) => s.closeEditJob);
-  const { cardRef, activeJob, activeCorrections, sharing, share } = useJobShare();
+  const { cardRef, activeJob, sharing, share } = useJobShare();
   const [mapsLink, setMapsLink] = useState("");
 
   useEffect(() => {
@@ -203,7 +203,7 @@ function JobDetailContent({ job, group, onReload }: { job: Job; group: Group | n
       <JobForm open={editOpen} onClose={() => closeEditJob()} job={job} onSaved={onReload} />
 
       {/* Offscreen - only used as html2canvas's rasterization source when sharing. */}
-      <JobShareCard ref={cardRef} job={activeJob} corrections={activeCorrections} />
+      <JobShareCard ref={cardRef} job={activeJob} />
     </div>
   );
 }
