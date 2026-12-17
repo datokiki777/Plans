@@ -28,6 +28,8 @@ export default function AuftragParserPage() {
   // rather than resetting on every remount.
   const files = useAuftragParserStore((s) => s.files);
   const setFiles = useAuftragParserStore((s) => s.setFiles);
+  const checkedRest = useAuftragParserStore((s) => s.checkedRest);
+  const toggleRest = useAuftragParserStore((s) => s.toggleRest);
   const tab = useAuftragParserStore((s) => s.tab);
   const setTab = useAuftragParserStore((s) => s.setTab);
   const refFiles = useAuftragParserStore((s) => s.refFiles);
@@ -444,7 +446,21 @@ export default function AuftragParserPage() {
               </Button>
             </div>
             {restLines.length > 0 ? (
-              <pre className="auftrag-parser-page__loading-text-pre">{restLines.join("\n")}</pre>
+              <ul className="auftrag-parser-page__rest-list">
+                {restLines.map((line) => {
+                  const done = checkedRest.includes(line);
+                  return (
+                    <li key={line}>
+                      <label className="auftrag-parser-page__rest-row">
+                        <input type="checkbox" checked={done} onChange={() => toggleRest(line)} />
+                        <span className={done ? "auftrag-parser-page__rest-text auftrag-parser-page__rest-text--done" : "auftrag-parser-page__rest-text"}>
+                          {line}
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
             ) : (
               <p className="auftrag-parser-page__loading-text-empty">ვერაფერი მოიძებნა.</p>
             )}

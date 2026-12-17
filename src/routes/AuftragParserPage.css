@@ -217,6 +217,42 @@
   margin: 0;
 }
 
+/* "დანარჩენი მასალა": same look as the plain-text <pre> it replaced (soft
+ * box, same font size), with a small tick box per line. */
+.auftrag-parser-page__rest-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+  background: var(--color-surface-soft);
+  border-radius: 8px;
+  font-size: var(--text-sm);
+}
+
+.auftrag-parser-page__rest-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 5px 0;
+  cursor: pointer;
+}
+
+.auftrag-parser-page__rest-row input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+}
+
+.auftrag-parser-page__rest-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.auftrag-parser-page__rest-text--done {
+  text-decoration: line-through;
+  color: var(--color-muted);
+}
+
 .auftrag-parser-page__loading-text-empty {
   font-size: var(--text-sm);
   color: var(--color-muted);

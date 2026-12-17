@@ -39,17 +39,33 @@ interface AuftragParserState {
    * `files` since these are never parsed, only viewed. */
   refFiles: ReferenceFile[];
   setRefFiles: (updater: ReferenceFile[] | ((prev: ReferenceFile[]) => ReferenceFile[])) => void;
+  /** "დანარჩენი მასალა" lines the user has ticked off (shown struck through),
+   * keyed by the line's own text. Kept here so the ticks survive navigating
+   * away and back, like everything else on this page; cleared when the last
+   * parsed file is removed (i.e. when starting on a new job). */
+  checkedRest: string[];
+  toggleRest: (line: string) => void;
 }
 
 export const useAuftragParserStore = create<AuftragParserState>()((set) => ({
   files: [],
   tab: "result",
   setFiles: (updater) =>
-    set((state) => ({ files: typeof updater === "function" ? updater(state.files) : updater })),
+    set((state) => {
+      const files = typeof updater === "function" ? updater(state.files) : updater;
+      return files.length === 0 ? { files, checkedRest: [] } : { files };
+    }),
   setTab: (tab) => set({ tab }),
   scrollY: 0,
   setScrollY: (value) => set({ scrollY: value }),
   refFiles: [],
   setRefFiles: (updater) =>
-    set((state) => ({ refFiles: typeof updater === "function" ? updater(state.refFiles) : updater }))
+    set((state) => ({ refFiles: typeof updater === "function" ? updater(state.refFiles) : updater })),
+  checkedRest: [],
+  toggleRest: (line) =>
+    set((state) => ({
+      checkedRest: state.checkedRest.includes(line)
+        ? state.checkedRest.filter((l) => l !== line)
+        : [...state.checkedRest, line]
+    }))
 }));
